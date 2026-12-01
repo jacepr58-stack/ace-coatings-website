@@ -486,7 +486,7 @@ def court_map_section(city_pages):
 <div id="court-map" class="court-map" role="region" aria-label="Map of Utah courts Ace Coatings has worked on"></div>
 <button type="button" class="court-map-touch" hidden>Tap to explore the map</button>
 </div>
-<div class="court-map-stats">{"".join(f'<div><b>{d["courts"]}</b><span>{esc(c)}</span></div>' for c, d in top)}</div>
+<div class="court-map-stats">{"".join(f'<div><b>{d["courts"]}</b><span>courts in {esc(c)}</span></div>' for c, d in top)}</div>
 <script type="application/json" id="court-map-data">{payload}</script>
 </div></section>'''
 
