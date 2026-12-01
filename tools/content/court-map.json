@@ -1,0 +1,300 @@
+{
+ "_about": "Courts Ace Coatings has worked on in Utah (coating, cleaning, resurfacing, full builds), counted by city. Built 2026-12-01 from GoHighLevel customers with a paid transaction (Dec 2024 to Nov 2026), city from the contact address, Trello for one missing city. City level only on purpose: no names or street addresses, because this repo and the map are public. The map spreads each city's pins a little around the city center. To add a job, raise that city's count (or add the city with its center lat/lng) and run tools/build_pages.py.",
+ "cities": {
+  "Alpine": {
+   "lat": 40.4533,
+   "lng": -111.778,
+   "courts": 1
+  },
+  "American Fork": {
+   "lat": 40.3768,
+   "lng": -111.7959,
+   "courts": 1
+  },
+  "Benjamin": {
+   "lat": 40.0983,
+   "lng": -111.7313,
+   "courts": 1
+  },
+  "Bluffdale": {
+   "lat": 40.4898,
+   "lng": -111.9393,
+   "courts": 2
+  },
+  "Bountiful": {
+   "lat": 40.8895,
+   "lng": -111.8805,
+   "courts": 1
+  },
+  "Cleveland": {
+   "lat": 39.3489,
+   "lng": -110.8517,
+   "courts": 2
+  },
+  "Clinton": {
+   "lat": 41.1472,
+   "lng": -112.0548,
+   "courts": 2
+  },
+  "Deweyville": {
+   "lat": 41.7105,
+   "lng": -112.0902,
+   "courts": 1
+  },
+  "Draper": {
+   "lat": 40.5248,
+   "lng": -111.8628,
+   "courts": 3
+  },
+  "Eagle Mountain": {
+   "lat": 40.3093,
+   "lng": -112.012,
+   "courts": 3
+  },
+  "Eden": {
+   "lat": 41.3045,
+   "lng": -111.8263,
+   "courts": 1
+  },
+  "Elk Ridge": {
+   "lat": 40.0113,
+   "lng": -111.6769,
+   "courts": 1
+  },
+  "Ephraim": {
+   "lat": 39.3597,
+   "lng": -111.5863,
+   "courts": 1
+  },
+  "Farmington": {
+   "lat": 40.9804,
+   "lng": -111.8875,
+   "courts": 1
+  },
+  "Farr West": {
+   "lat": 41.2922,
+   "lng": -112.025,
+   "courts": 2
+  },
+  "Francis": {
+   "lat": 40.6103,
+   "lng": -111.2805,
+   "courts": 1
+  },
+  "Fruit Heights": {
+   "lat": 41.0322,
+   "lng": -111.9022,
+   "courts": 1
+  },
+  "Garden City": {
+   "lat": 41.9469,
+   "lng": -111.3935,
+   "courts": 3
+  },
+  "Grantsville": {
+   "lat": 40.6001,
+   "lng": -112.4635,
+   "courts": 1
+  },
+  "Heber City": {
+   "lat": 40.5065,
+   "lng": -111.4133,
+   "courts": 1
+  },
+  "Herriman": {
+   "lat": 40.514,
+   "lng": -112.0329,
+   "courts": 1
+  },
+  "Highland": {
+   "lat": 40.4272,
+   "lng": -111.7892,
+   "courts": 1
+  },
+  "Holladay": {
+   "lat": 40.6711,
+   "lng": -111.825,
+   "courts": 2
+  },
+  "Kamas": {
+   "lat": 40.643,
+   "lng": -111.2805,
+   "courts": 1
+  },
+  "Kaysville": {
+   "lat": 41.035,
+   "lng": -111.9384,
+   "courts": 1
+  },
+  "Layton": {
+   "lat": 41.0751,
+   "lng": -111.9742,
+   "courts": 1
+  },
+  "Lehi": {
+   "lat": 40.3881,
+   "lng": -111.8486,
+   "courts": 5
+  },
+  "Lindon": {
+   "lat": 40.3433,
+   "lng": -111.7208,
+   "courts": 1
+  },
+  "Logan": {
+   "lat": 41.7313,
+   "lng": -111.8349,
+   "courts": 1
+  },
+  "Mapleton": {
+   "lat": 40.1302,
+   "lng": -111.5785,
+   "courts": 9
+  },
+  "Midway": {
+   "lat": 40.5125,
+   "lng": -111.4749,
+   "courts": 1
+  },
+  "Millcreek": {
+   "lat": 40.6993,
+   "lng": -111.8556,
+   "courts": 1
+  },
+  "Millville": {
+   "lat": 41.6816,
+   "lng": -111.823,
+   "courts": 1
+  },
+  "Morgan": {
+   "lat": 41.036,
+   "lng": -111.6771,
+   "courts": 1
+  },
+  "Murray": {
+   "lat": 40.6668,
+   "lng": -111.8884,
+   "courts": 1
+  },
+  "Nephi": {
+   "lat": 39.7102,
+   "lng": -111.8363,
+   "courts": 2
+  },
+  "Orem": {
+   "lat": 40.2982,
+   "lng": -111.6944,
+   "courts": 5
+  },
+  "Plain City": {
+   "lat": 41.2983,
+   "lng": -112.0795,
+   "courts": 2
+  },
+  "Pleasant Grove": {
+   "lat": 40.364,
+   "lng": -111.7387,
+   "courts": 3
+  },
+  "Pleasant View": {
+   "lat": 41.3199,
+   "lng": -111.9888,
+   "courts": 1
+  },
+  "Provo": {
+   "lat": 40.2337,
+   "lng": -111.6587,
+   "courts": 4
+  },
+  "River Heights": {
+   "lat": 41.7219,
+   "lng": -111.8214,
+   "courts": 1
+  },
+  "Roosevelt": {
+   "lat": 40.2994,
+   "lng": -109.9888,
+   "courts": 1
+  },
+  "Salem": {
+   "lat": 40.0529,
+   "lng": -111.6737,
+   "courts": 1
+  },
+  "Salt Lake City": {
+   "lat": 40.7596,
+   "lng": -111.8868,
+   "courts": 1
+  },
+  "Sandy": {
+   "lat": 40.571,
+   "lng": -111.8954,
+   "courts": 2
+  },
+  "Saratoga Springs": {
+   "lat": 40.3863,
+   "lng": -111.913,
+   "courts": 1
+  },
+  "Smithfield": {
+   "lat": 41.8384,
+   "lng": -111.8328,
+   "courts": 2
+  },
+  "South Jordan": {
+   "lat": 40.5585,
+   "lng": -111.9367,
+   "courts": 6
+  },
+  "South Salt Lake": {
+   "lat": 40.7075,
+   "lng": -111.8883,
+   "courts": 1
+  },
+  "Spanish Fork": {
+   "lat": 40.115,
+   "lng": -111.6548,
+   "courts": 3
+  },
+  "Springville": {
+   "lat": 40.1652,
+   "lng": -111.6115,
+   "courts": 2
+  },
+  "Vernal": {
+   "lat": 40.4557,
+   "lng": -109.5285,
+   "courts": 1
+  },
+  "Vineyard": {
+   "lat": 40.2983,
+   "lng": -111.7478,
+   "courts": 2
+  },
+  "Wallsburg": {
+   "lat": 40.3877,
+   "lng": -111.4224,
+   "courts": 1
+  },
+  "West Bountiful": {
+   "lat": 40.8938,
+   "lng": -111.9018,
+   "courts": 2
+  },
+  "West Jordan": {
+   "lat": 40.6061,
+   "lng": -111.9395,
+   "courts": 2
+  },
+  "West Mountain": {
+   "lat": 40.07,
+   "lng": -111.77,
+   "courts": 1
+  },
+  "West Point": {
+   "lat": 41.1185,
+   "lng": -112.0872,
+   "courts": 1
+  }
+ }
+}

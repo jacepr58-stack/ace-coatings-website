@@ -147,7 +147,7 @@ def footer(cta_href='/#estimate'):
 <script>(()=>{{const b=document.getElementById('menuBtn'),n=document.getElementById('nav');b.onclick=()=>{{b.setAttribute('aria-expanded',n.classList.toggle('open'))}}}})()</script>'''
 
 
-def page(path, title, desc, body, schema=None, og_image='/img/ig-1-full-build-navy.jpg', cta_href='/#estimate', noindex=False):
+def page(path, title, desc, body, schema=None, og_image='/img/ig-1-full-build-navy.jpg', cta_href='/#estimate', noindex=False, head_extra=''):
     canon = SITE + path
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(s, ensure_ascii=False)}</script>\n' for s in (schema or []))
     doc = f'''<!doctype html>
@@ -170,7 +170,7 @@ def page(path, title, desc, body, schema=None, og_image='/img/ig-1-full-build-na
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..900&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="/css/site.css">
 <script src="/js/track.js" async></script>
-{ld}</head>
+{head_extra}{ld}</head>
 <body>
 {header()}
 <main>
@@ -437,10 +437,58 @@ def build_cities(posts):
 <p class="lede">Ace Coatings is based in Spanish Fork and builds, resurfaces, and coats courts across the state. Here are the cities we work in most. Don't see yours? We probably still come to you, so ask.</p>
 <div class="cta-row"><a class="btn btn-blue" href="/#estimate">Get a free estimate</a></div>
 </div></section>
+{court_map_section(names)}
 <section class="sec"><div class="wrap">{groups}</div></section>'''
     write('locations/index.html', page('/locations/', 'Areas We Serve in Utah | Ace Coatings Court Construction',
-          'Ace Coatings builds and resurfaces pickleball, basketball, tennis, and multi-use courts across Utah, from Logan to St. George.', body))
+          'Ace Coatings builds and resurfaces pickleball, basketball, tennis, and multi-use courts across Utah, from Logan to St. George.', body,
+          head_extra=COURT_MAP_HEAD))
     return [c for c, _ in allc]
+
+
+# ---------------------------------------------------------------- court map (Areas we serve page)
+# Data: tools/content/court-map.json (city-level counts only, no customer names or addresses).
+# Each court becomes one pin, spread 0.7-2.6 km around its city center so pins show the
+# general area, never a home. Offsets come from a hash, so rebuilding doesn't move pins.
+COURT_MAP_HEAD = (
+    '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">\n'
+    '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">\n'
+    '<link rel="stylesheet" href="/css/court-map.css">\n'
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>\n'
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" defer></script>\n'
+    '<script src="/js/court-map.js" defer></script>\n')
+
+
+def court_pins():
+    import math
+    data = json.loads((CONTENT / 'court-map.json').read_text())['cities']
+    pins = []
+    for city, d in sorted(data.items()):
+        for i in range(int(d['courts'])):
+            k = h(f'{city}#{i}')
+            ang = (k % 3600) / 3600 * 2 * math.pi
+            km = 0.7 + ((k // 3600) % 1000) / 1000 * 1.9
+            lat = d['lat'] + km / 111.0 * math.sin(ang)
+            lng = d['lng'] + km / (111.0 * math.cos(math.radians(d['lat']))) * math.cos(ang)
+            pins.append([round(lat, 3), round(lng, 3), city])
+    return pins, data
+
+
+def court_map_section(city_pages):
+    pins, data = court_pins()
+    links = {c: f'/locations/{slug(c)}' for c in data if c in city_pages}
+    top = sorted(data.items(), key=lambda x: (-x[1]['courts'], x[0]))[:6]
+    payload = json.dumps({'pins': pins, 'links': links}, separators=(',', ':'))
+    return f'''<section class="sec alt court-map-sec"><div class="wrap">
+<span class="eyebrow eyebrow-blue">Our work on the map</span>
+<h2>{len(pins)} courts across {len(data)} Utah cities</h2>
+<p class="lede-dark">Every pin is a court we've built, resurfaced, coated, or cleaned. Pins show the general area, not exact homes. Zoom in to see the clusters break apart.</p>
+<div class="court-map-wrap">
+<div id="court-map" class="court-map" role="region" aria-label="Map of Utah courts Ace Coatings has worked on"></div>
+<button type="button" class="court-map-touch" hidden>Tap to explore the map</button>
+</div>
+<div class="court-map-stats">{"".join(f'<div><b>{d["courts"]}</b><span>{esc(c)}</span></div>' for c, d in top)}</div>
+<script type="application/json" id="court-map-data">{payload}</script>
+</div></section>'''
 
 
 # ---------------------------------------------------------------- privacy
