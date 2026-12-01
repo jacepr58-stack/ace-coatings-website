@@ -446,9 +446,9 @@ def build_cities(posts):
 
 
 # ---------------------------------------------------------------- court map (Areas we serve page)
-# Data: tools/content/court-map.json (city-level counts only, no customer names or addresses).
-# Each court becomes one pin, spread 0.7-2.6 km around its city center so pins show the
-# general area, never a home. Offsets come from a hash, so rebuilding doesn't move pins.
+# Data: tools/content/court-map.json, a list of [lat, lng, city] pins. The pins are
+# representative: each sits on a random residential street in a city where we've worked
+# (checked against OpenStreetMap so none land on water or empty land), never a customer's home.
 COURT_MAP_HEAD = (
     '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">\n'
     '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">\n'
@@ -458,35 +458,20 @@ COURT_MAP_HEAD = (
     '<script src="/js/court-map.js" defer></script>\n')
 
 
-def court_pins():
-    import math
-    data = json.loads((CONTENT / 'court-map.json').read_text())['cities']
-    pins = []
-    for city, d in sorted(data.items()):
-        for i in range(int(d['courts'])):
-            k = h(f'{city}#{i}')
-            ang = (k % 3600) / 3600 * 2 * math.pi
-            km = 0.7 + ((k // 3600) % 1000) / 1000 * 1.9
-            lat = d['lat'] + km / 111.0 * math.sin(ang)
-            lng = d['lng'] + km / (111.0 * math.cos(math.radians(d['lat']))) * math.cos(ang)
-            pins.append([round(lat, 3), round(lng, 3), city])
-    return pins, data
-
-
 def court_map_section(city_pages):
-    pins, data = court_pins()
-    links = {c: f'/locations/{slug(c)}' for c in data if c in city_pages}
-    top = sorted(data.items(), key=lambda x: (-x[1]['courts'], x[0]))[:6]
+    data = json.loads((CONTENT / 'court-map.json').read_text())
+    pins = data['pins']
+    cities = sorted({p[2] for p in pins})
+    links = {c: f'/locations/{slug(c)}' for c in cities if c in city_pages}
     payload = json.dumps({'pins': pins, 'links': links}, separators=(',', ':'))
     return f'''<section class="sec alt court-map-sec"><div class="wrap">
 <span class="eyebrow eyebrow-blue">Our work on the map</span>
-<h2>{len(pins)} courts across {len(data)} Utah cities</h2>
-<p class="lede-dark">Every pin is a court we've built, resurfaced, coated, or cleaned. Pins show the general area, not exact homes. Zoom in to see the clusters break apart.</p>
+<h2>{esc(data['headline'])}</h2>
+<p class="lede-dark">Every pin is a court we've built, resurfaced, coated, or cleaned since 2021. Pins show the general area, not exact homes. Zoom in to see the clusters break apart.</p>
 <div class="court-map-wrap">
 <div id="court-map" class="court-map" role="region" aria-label="Map of Utah courts Ace Coatings has worked on"></div>
 <button type="button" class="court-map-touch" hidden>Tap to explore the map</button>
 </div>
-<div class="court-map-stats">{"".join(f'<div><b>{d["courts"]}</b><span>courts in {esc(c)}</span></div>' for c, d in top)}</div>
 <script type="application/json" id="court-map-data">{payload}</script>
 </div></section>'''
 
