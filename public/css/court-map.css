@@ -1,0 +1,20 @@
+/* Court map on /locations/ (hand-written; not generated). */
+.court-map-sec .eyebrow-blue{color:var(--blue);display:block;margin-bottom:12px}
+.court-map-sec .lede-dark{color:var(--muted);max-width:62ch;margin:0 0 22px;font-size:1.05rem}
+.court-map-wrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 40px -24px rgba(18,36,63,.45)}
+.court-map{height:clamp(380px,62vh,620px);background:#E8EEF5;font-family:var(--f-body)}
+.court-map-touch{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:500;
+  background:var(--navy);color:#fff;border:0;border-radius:999px;padding:.8em 1.3em;font:700 .95rem/1 var(--f-body);box-shadow:0 8px 20px -8px rgba(18,36,63,.8);cursor:pointer}
+
+/* pins and clusters */
+.cm-pin{width:16px;height:16px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--navy),0 3px 8px rgba(18,36,63,.45)}
+.cm-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font:800 13px/1 var(--f-body);
+  background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 6px rgba(56,127,229,.28),0 4px 12px rgba(18,36,63,.4)}
+.cm-cluster.md{background:var(--blue-d);font-size:14px}
+.cm-cluster.lg{background:var(--navy);font-size:15px;box-shadow:0 0 0 8px rgba(18,36,63,.22),0 4px 12px rgba(18,36,63,.4)}
+.court-map .leaflet-popup-content-wrapper{border-radius:12px}
+.court-map .leaflet-popup-content{margin:12px 14px;font:500 .92rem/1.4 var(--f-body);color:var(--ink)}
+.court-map .leaflet-popup-content b{display:block;font-size:1rem}
+.court-map .leaflet-popup-content a{color:var(--blue);font-weight:700}
+.court-map .leaflet-control-zoom a{color:var(--navy)}
+.court-map .leaflet-container{font-family:var(--f-body)}

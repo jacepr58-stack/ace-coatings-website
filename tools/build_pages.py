@@ -117,12 +117,15 @@ EXTRA_CSS = r'''
 '''
 
 
+NAV_WORK = '<div class="dd"><a href="/#work" class="dd-top" aria-haspopup="true">Our work<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a><div class="dd-menu"><a href="/#work">Project photos</a><a href="/locations/">Areas we serve</a></div></div>'
+
+
 def header():
     return f'''<header class="top">
   <div class="wrap">
     <a class="brand" href="/"><img src="/img/logo-icon-white.png" alt="">ACE COATINGS<small>UTAH</small></a>
     <nav class="nav" id="nav">
-      <a href="/#services">Services</a><a href="/designer">Design your court</a><a href="/#work">Our work</a><a href="/locations/">Areas we serve</a><a href="/blog/">Blog</a>
+      <a href="/#services">Services</a><a href="/designer">Design your court</a>{NAV_WORK}<a href="/blog/">Blog</a>
     </nav>
     <a class="phone" href="tel:{PHONE_TEL}" style="text-decoration:none">{PHONE}</a>
     <a class="btn btn-blue" href="/#estimate">Free estimate</a>
@@ -147,7 +150,7 @@ def footer(cta_href='/#estimate'):
 <script>(()=>{{const b=document.getElementById('menuBtn'),n=document.getElementById('nav');b.onclick=()=>{{b.setAttribute('aria-expanded',n.classList.toggle('open'))}}}})()</script>'''
 
 
-def page(path, title, desc, body, schema=None, og_image='/img/ig-1-full-build-navy.jpg', cta_href='/#estimate', noindex=False):
+def page(path, title, desc, body, schema=None, og_image='/img/ig-1-full-build-navy.jpg', cta_href='/#estimate', noindex=False, head_extra=''):
     canon = SITE + path
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(s, ensure_ascii=False)}</script>\n' for s in (schema or []))
     doc = f'''<!doctype html>
@@ -170,7 +173,7 @@ def page(path, title, desc, body, schema=None, og_image='/img/ig-1-full-build-na
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..900&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="/css/site.css">
 <script src="/js/track.js" async></script>
-{ld}</head>
+{head_extra}{ld}</head>
 <body>
 {header()}
 <main>
@@ -437,10 +440,43 @@ def build_cities(posts):
 <p class="lede">Ace Coatings is based in Spanish Fork and builds, resurfaces, and coats courts across the state. Here are the cities we work in most. Don't see yours? We probably still come to you, so ask.</p>
 <div class="cta-row"><a class="btn btn-blue" href="/#estimate">Get a free estimate</a></div>
 </div></section>
+{court_map_section(names)}
 <section class="sec"><div class="wrap">{groups}</div></section>'''
     write('locations/index.html', page('/locations/', 'Areas We Serve in Utah | Ace Coatings Court Construction',
-          'Ace Coatings builds and resurfaces pickleball, basketball, tennis, and multi-use courts across Utah, from Logan to St. George.', body))
+          'Ace Coatings builds and resurfaces pickleball, basketball, tennis, and multi-use courts across Utah, from Logan to St. George.', body,
+          head_extra=COURT_MAP_HEAD))
     return [c for c, _ in allc]
+
+
+# ---------------------------------------------------------------- court map (Areas we serve page)
+# Data: tools/content/court-map.json, a list of [lat, lng, city] pins. The pins are
+# representative: each sits on a random residential street in a city where we've worked
+# (checked against OpenStreetMap so none land on water or empty land), never a customer's home.
+COURT_MAP_HEAD = (
+    '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">\n'
+    '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">\n'
+    '<link rel="stylesheet" href="/css/court-map.css">\n'
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>\n'
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" defer></script>\n'
+    '<script src="/js/court-map.js" defer></script>\n')
+
+
+def court_map_section(city_pages):
+    data = json.loads((CONTENT / 'court-map.json').read_text())
+    pins = data['pins']
+    cities = sorted({p[2] for p in pins})
+    links = {c: f'/locations/{slug(c)}' for c in cities if c in city_pages}
+    payload = json.dumps({'pins': pins, 'links': links}, separators=(',', ':'))
+    return f'''<section class="sec alt court-map-sec"><div class="wrap">
+<span class="eyebrow eyebrow-blue">Our work on the map</span>
+<h2>{esc(data['headline'])}</h2>
+<p class="lede-dark">Every pin is a court we've built, resurfaced, coated, or cleaned since 2021. Pins show the general area, not exact homes. Zoom in to see the clusters break apart.</p>
+<div class="court-map-wrap">
+<div id="court-map" class="court-map" role="region" aria-label="Map of Utah courts Ace Coatings has worked on"></div>
+<button type="button" class="court-map-touch" hidden>Tap to explore the map</button>
+</div>
+<script type="application/json" id="court-map-data">{payload}</script>
+</div></section>'''
 
 
 # ---------------------------------------------------------------- privacy
