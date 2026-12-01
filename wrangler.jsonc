@@ -10,5 +10,7 @@
     // Only /api/* runs the Worker first; every other path is served straight from ./public.
     "run_worker_first": ["/api/*"]
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Branch builds run `npx wrangler preview`, which needs this block (it can stay empty).
+  "previews": {}
 }
