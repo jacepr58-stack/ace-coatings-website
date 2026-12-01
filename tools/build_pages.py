@@ -437,7 +437,7 @@ def build_cities(posts):
     body = f'''<section class="phead"><div class="wrap">
 <span class="eyebrow">Areas we serve</span>
 <h1>Court builders serving all of Utah</h1>
-<p class="lede">Ace Coatings is based in Spanish Fork and builds, resurfaces, and coats courts across the state. Here are the cities we work in most. Don't see yours? We probably still come to you, so ask.</p>
+<p class="lede">Ace Coatings is based in Utah County and builds, resurfaces, and coats courts across the state. Here are the cities we work in most. Don't see yours? No worries. We serve the entire state of Utah!</p>
 <div class="cta-row"><a class="btn btn-blue" href="/#estimate">Get a free estimate</a></div>
 </div></section>
 {court_map_section(names)}
@@ -470,7 +470,7 @@ def court_map_section(city_pages):
     return f'''<section class="sec alt court-map-sec"><div class="wrap">
 <span class="eyebrow eyebrow-blue">Our work on the map</span>
 <h2>{esc(data['headline'])}</h2>
-<p class="lede-dark">Every pin is a court we've built, resurfaced, coated, or cleaned since 2021. Pins show the general area, not exact homes. Zoom in to see the clusters break apart.</p>
+<p class="lede-dark">Every pin is a court we've built, resurfaced, or coated since 2021. Pins show the general area, not exact homes. Zoom in to see the clusters break apart.</p>
 <div class="court-map-wrap">
 <div id="court-map" class="court-map" role="region" aria-label="Map of Utah courts Ace Coatings has worked on"></div>
 <button type="button" class="court-map-touch" hidden>Tap to explore the map</button>
