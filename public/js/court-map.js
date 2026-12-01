@@ -18,10 +18,9 @@
       maxZoom: 13,                     // stop before street level: pins are approximate
       zoomSnap: 0.5
     });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
 
     var pins = data.pins;
@@ -46,7 +45,7 @@
       group.addLayer(L.marker([p[0], p[1]], { icon: icon, title: city, alt: 'Court in the ' + city + ' area' }).bindPopup(html));
     });
     map.addLayer(group);
-    map.fitBounds(group.getBounds().pad(0.08));
+    map.fitBounds(utah, { padding: [8, 8] });   // open on the whole state
 
     // Wheel zoom only after the visitor clicks into the map.
     map.on('click focus', function () { map.scrollWheelZoom.enable(); });
