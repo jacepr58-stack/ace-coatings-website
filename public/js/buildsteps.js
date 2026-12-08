@@ -46,8 +46,8 @@ function steps(p) {
   return [
     ['grass', 'Your yard', `This is the spot for your ${CD.S.slab.l} x ${CD.S.slab.w} ft court. We stake out the corners and check the grade first.`],
     ['dig', 'Excavation', 'We dig out the grass, roots and topsoil so the court sits on solid ground.'],
-    ['compact', 'Compaction', 'The ground under the court gets compacted so it does not settle later.'],
-    ['base', 'Road base', 'Crushed gravel goes in and gets compacted again. It gives the slab a firm, flat bed that drains.'],
+    ['base', 'Road base', 'Crushed gravel road base goes in and gets graded flat. It gives the slab a firm bed that drains.'],
+    ['compact', 'Compaction', 'A roller compacts the road base so it is rock hard and will not settle under the slab later.'],
     ['vapor', 'Vapor barrier', 'A plastic sheet keeps ground moisture from pushing up through the concrete, which is what makes court coatings bubble and peel.'],
     rebar ? ['steel', 'Rebar grid', 'A grid of steel rebar sits on chairs so it ends up in the middle of the slab, where it does the most good.']
       : ['steel', 'Post-tension cables', 'Steel cables run both directions across the slab, with anchors at every edge.'],
@@ -80,10 +80,10 @@ function draw() {
   s += box(-m, 0, 0, W, -G - Pd, 0, soil, { top: grass, side: shade(soil, .82) });
   s += box(0, L, 0, W, -G - Pd, -Pd, '#6b4b31');
   if (p.kind === 'build') {
-    // compacted subgrade: hatch on the pit floor
-    const hatch = []; for (let x = 0; x <= L; x += mx / 24) hatch.push(seg([x, 0, -Pd + .01], [x, W, -Pd + .01], 'rgba(40,25,10,.35)', mx * .004));
-    s += `<g ${cls('compact')}>${box(0, L, 0, W, -Pd - mx * .004, -Pd, '#5a3f28')}${hatch.join('')}</g>`;
     s += `<g ${cls('base')}>${box(0, L, 0, W, -Pd, zb, '#9b958a', { top: 'url(#cdb-gravel)' })}</g>`;
+    // compacted road base: roller stripes on top of the gravel
+    const hatch = []; for (let x = 0; x <= L; x += mx / 24) hatch.push(seg([x, 0, zb + .01], [x, W, zb + .01], 'rgba(60,55,45,.35)', mx * .004));
+    s += `<g ${cls('compact')}>${hatch.join('')}</g>`;
     s += `<g ${cls('vapor')}>${box(0, L, 0, W, zb, zv, '#cfe3f7', { top: 'rgba(205,228,250,.92)' })}</g>`;
     // steel, drawn on top of the barrier (the concrete covers it later)
     const zs = zv + conc * .45, st = [];

@@ -75,7 +75,7 @@ function loop() {
 /* ---------- the scene for one design ---------- */
 function build(st) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry && o.geometry.dispose(); o.material && [].concat(o.material).forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }); }
-  world = new THREE.Group(); scene.add(world); groups = {}; anims = []; roller = null; delete scene.userData.worn; delete scene.userData.floorM;
+  world = new THREE.Group(); scene.add(world); groups = {}; anims = []; roller = null; delete scene.userData.worn; delete scene.userData.floorM; delete scene.userData.baseM;
   const { L, W, p, tex } = st, mx = Math.max(L, W), build = p.kind === 'build';
   const D = Math.max(2.2, mx * .055), G = D * 2.2, edge = mx * 1.6;   // dig depth (exaggerated), ground thickness, yard size around the court
   const thick = window.CDE ? CDE.thickOf(p) : 5;
@@ -114,8 +114,9 @@ function build(st) {
     const dg = new THREE.Group(); dg.add(drum); roller.add(dg);
     roller.add(mesh(new THREE.BoxGeometry(r * 2.6, r * 1.3, r * 2.2), M({ color: 0xF2C230, roughness: .6 }), r * 2.2, r * .35, 0));
     roller.add(mesh(new THREE.BoxGeometry(r * .9, r * .9, r * 1.6), M({ color: 0x1b1f24 }), r * 2.4, r * 1.4, 0));
-    roller.position.set(-L / 2 + r, -D + r, 0); roller.userData = { t: 0, L, r, drum: dg }; roller.visible = false; world.add(roller);
-    add(slab(base, M({ map: noiseTex('#a7a095', [['#7f786c', 2.5], ['#c9c3b6', 2], ['#8e877b', 1.5]], 2600, Math.max(1, mx / 12)) }), -D), 'base');
+    roller.position.set(-L / 2 + r, -D + base + r, 0); roller.userData = { t: 0, L, r, drum: dg }; roller.visible = false; world.add(roller);
+    const baseM = M({ map: noiseTex('#a7a095', [['#7f786c', 2.5], ['#c9c3b6', 2], ['#8e877b', 1.5]], 2600, Math.max(1, mx / 12)) });
+    add(slab(base, baseM, -D), 'base'); scene.userData.baseM = baseM;
     add(slab(vap, new THREE.MeshPhysicalMaterial({ color: 0xd6e8fb, roughness: .2, transmission: 0, transparent: true, opacity: .85, clearcoat: 1 }), yb), 'vapor');
     // steel
     const steel = new THREE.Group(), ys = yv + conc * .45;
@@ -209,7 +210,7 @@ function show(st) {
     if (!on) g.visible = false;
   }
   if (roller) roller.visible = cur === at.compact;
-  if (scene.userData.floorM) scene.userData.floorM.color.set(cur >= at.compact ? 0xb59a84 : 0xffffff);
+  if (scene.userData.baseM) scene.userData.baseM.color.set(cur >= at.compact ? 0xd8d3ca : 0xffffff); // compacted base reads a touch darker and tighter
   if (scene.userData.worn && scene.userData.worn.fresh) { const w = scene.userData.worn; w.wornM.color.set(cur >= at.clean ? 0xd3d0c9 : 0xc4c1b9); w.worn.visible = cur < at.resurfacer; }
   else if (scene.userData.worn) { const w = scene.userData.worn; w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
 }
