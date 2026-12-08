@@ -38,7 +38,7 @@ let S, sel = null, uid = 1, PPF = 10;
 const hist = [], fut = [];
 const logoCache = {}; // id -> {src, out}
 
-const PROJ = () => ({ kind: 'build', base: 'pt', thick: 5, surface: 'acrylic', turf: 0, walk: 0, bench: 0, drain: false }); // build/price choices (estimate.js)
+const PROJ = () => ({ kind: 'build', base: 'pt', thick: 5, surface: 'acrylic' }); // build/price choices (estimate.js)
 function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false, proj: PROJ() }; }
 const PRESETS = {
   pickle: ['Pickleball', 64, 34, s => { add('pickleball', { x: 32, y: 17 }, s) }],
@@ -279,7 +279,6 @@ function render(keepPanel) {
   const courts = items.filter(i => ['pickleball', 'tennis', 'basket', 'foursquare', 'hopscotch', 'shuffle'].includes(i.type));
   let s = `<defs>
     <pattern id="grass" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#6f9a57"/><path d="M0 0h3v6H0z" fill="#76a25d"/></pattern>
-    <pattern id="turf" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#3f9a3c"/><path d="M0 0h1v2H0z" fill="#46a843"/></pattern>
     <clipPath id="slabClip"><rect x="0" y="0" width="${l}" height="${w}"/></clipPath>
     <radialGradient id="poolMask"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".92"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <radialGradient id="poolGlow"><stop offset="0" stop-color="#fff4c8" stop-opacity=".3"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
@@ -289,7 +288,6 @@ function render(keepPanel) {
     </mask>
   </defs>
   <rect x="${VB[0]}" y="${VB[1]}" width="${VB[2]}" height="${VB[3]}" fill="url(#grass)"/>
-  ${S.proj.turf ? `<rect class="cd-turf" x="${-S.proj.turf}" y="${-S.proj.turf}" width="${l + 2 * S.proj.turf}" height="${w + 2 * S.proj.turf}" fill="url(#turf)"/>` : ''}
   <rect x=".6" y=".6" width="${l}" height="${w}" fill="rgba(0,0,0,.18)"/>
   <rect x="0" y="0" width="${l}" height="${w}" fill="${color}"/>
   <g clip-path="url(#slabClip)">
@@ -792,7 +790,7 @@ function boot() {
     S = loaded; S.items = S.items.filter(i => NAMES[i.type] && (i.type !== 'logo' || logoCache[i.id]));
     for (const i of S.items) { const n = +String(i.id).slice(1); if (n >= uid) uid = n + 1; }
   } else { S = blank(); PRESETS.combo[3](S); }
-  S.night = false; S.proj = Object.assign(PROJ(), S.proj || {});
+  S.night = false; S.proj = Object.assign(PROJ(), S.proj || {}); for (const k of ['turf', 'walk', 'bench', 'drain']) delete S.proj[k];
   for (const i of S.items) { if (i.type === 'basket') i.arc = 'hs'; if (i.type === 'fence' && !FENCE_COLORS[i.color]) i.color = 'black'; if (i.type === 'basket' && !BB_LINES.some(o => o[0] === i.line)) i.line = '#FFFFFF'; }
   Promise.all(S.items.filter(i => i.type === 'logo' && i.erase).map(processLogo)).then(() => render());
   syncSlab(); render(); snap = JSON.stringify(S);

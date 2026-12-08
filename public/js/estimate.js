@@ -1,4 +1,4 @@
-/* Court designer: project choices (build or resurface, concrete type, thickness, surface, extras)
+/* Court designer: project choices (build or resurface, concrete type, thickness, surface)
    and the live price range. Prices live in prices.js. Needs designer.js (window.CD). */
 (() => {
 'use strict';
@@ -17,8 +17,8 @@ const BASE_NOTE = {
 };
 
 function concreteRate(p) { // [lo, hi] per sq ft for the chosen concrete and thickness
-  const [lo, hi] = P.concrete[p.base], [a, b] = P.thickness[p.thick] || [0, 1], d = hi - lo;
-  return [lo + d * a, lo + d * b];
+  const add = (p.thick - 4) * P.perInch, [lo, hi] = P.concrete[p.base];
+  return [lo + add, hi + add];
 }
 const times = (r, n) => r ? [r[0] * n, r[1] * n] : null;
 
@@ -26,9 +26,9 @@ function breakdown() {
   const S = CD.S, p = S.proj, { l, w } = S.slab, area = l * w, it = S.items, out = [];
   const line = (label, r, detail = '') => out.push({ label, r, detail });
   if (p.kind === 'build') line(`${p.thick} in ${BASE[p.base].toLowerCase()} slab`, times(concreteRate(p), area), `${area.toLocaleString()} sq ft at ${rate(concreteRate(p))}/sq ft`);
-  line(p.kind === 'build' ? 'Acrylic court coating' : 'Resurface: clean, prep and acrylic recoat', times(P.coating, area), `${area.toLocaleString()} sq ft at ${rate(P.coating)}/sq ft`);
+  const cushion = p.surface === 'cushion', surf = cushion ? P.cushion : P.coating;
+  line(p.kind === 'build' ? (cushion ? 'Cushion X court surface' : 'Acrylic court coating') : `Resurface: clean, prep and ${cushion ? 'Cushion X surface' : 'acrylic recoat'}`, times(surf, area), `${area.toLocaleString()} sq ft at ${rate(surf)}/sq ft`);
   if (p.kind === 'resurface') line('Crack repair', null, 'We check every crack on site');
-  if (p.surface === 'cushion') line('Cushion system', times(P.cushion, area), `${area.toLocaleString()} sq ft`);
   const nc = CD.paintColors();
   if (nc > 2) line(`${nc - 2} extra paint color${nc > 3 ? 's' : ''}`, times(P.extraColor, nc - 2), 'Past our standard 2-color court');
   const bb = it.filter(i => i.type === 'basket');
@@ -54,13 +54,8 @@ function breakdown() {
     if (wg) line(`Walk gate${wg > 1 ? 's' : ''}`, times(P.walkGate, wg), `${wg} x ${rng(P.walkGate)}`);
     if (dg) line(`Double drive gate${dg > 1 ? 's' : ''}`, times(P.doubleGate, dg), `${dg} gate${dg > 1 ? 's' : ''}`);
   }
-  if (n('logo')) line('Custom logo', times(P.logo, n('logo')));
-  const games = ['foursquare', 'hopscotch', 'shuffle'].filter(t => n(t)).map(t => CD.NAMES[t].toLowerCase());
-  if (games.length) line('Games: ' + games.join(', '), P.games);
-  if (p.turf) { const sf = (l + 2 * p.turf) * (w + 2 * p.turf) - area; line(`Turf border, ${p.turf} ft wide`, times(P.turf, sf), `${sf.toLocaleString()} sq ft`); }
-  if (p.walk) line(`Concrete walkway, ${p.walk} ft long`, times(P.walkway, p.walk), '4 ft wide');
-  if (p.bench) line(`Bench${p.bench > 1 ? 'es' : ''}`, times(P.bench, p.bench), `${p.bench} bench${p.bench > 1 ? 'es' : ''}`);
-  if (p.drain) line('Drainage', P.drainage, 'Sized to your yard at the site visit');
+  if (n('logo')) line(`Custom logo${n('logo') > 1 ? 's' : ''}`, times(P.logo, n('logo')), 'Starting price, depends on size');
+  for (const t of ['foursquare', 'hopscotch', 'shuffle']) if (n(t)) line(`${CD.NAMES[t]} lines`, times(P.games, n(t)), `${n(t)} x ${rng(P.games)}`);
   return out;
 }
 function total(lines) {
@@ -79,17 +74,9 @@ function projPanel() {
   } else {
     h += `<p class="cd-hint">We clean, repair cracks and recoat your existing court with fresh acrylic and new lines.</p>`;
   }
-  h += row('Surface', seg('surface', p.surface, [['acrylic', 'Acrylic', rate(P.coating) + '/sq ft'], ['cushion', 'Cushion', P.cushion ? '+' + rate(P.cushion) + '/sq ft' : 'Softer on joints']]));
+  h += row('Surface', seg('surface', p.surface, [['acrylic', 'Acrylic', rate(P.coating) + '/sq ft'], ['cushion', 'Cushion X', rate(P.cushion) + '/sq ft']]) + (p.surface === 'cushion' ? `<small class="cd-note">A cushioned surface with some give, easier on knees and backs.</small>` : ''));
   if (p.kind === 'build') h += `<button type="button" class="cd-mini cd-watch" data-watch>▶ Watch how we build it</button>`;
   $('#cd-proj').innerHTML = h;
-}
-function extrasPanel() {
-  const p = CD.S.proj;
-  let h = row('Turf around the court', seg('turf', p.turf, [[0, 'None'], [3, '3 ft'], [5, '5 ft'], [10, '10 ft']]));
-  h += row('Concrete walkway (4 ft wide)', `<label class="cd-num"><input type="number" min="0" max="300" step="1" data-pkey="walk" value="${p.walk || ''}" placeholder="0"> ft long</label>`);
-  h += row('Benches', seg('bench', p.bench, [[0, 'None'], [1, '1'], [2, '2'], [3, '3'], [4, '4']]));
-  h += row('Drainage', seg('drain', p.drain, [[false, 'Not needed'], [true, 'Add drainage']]) + `<small class="cd-note">If water pools in your yard after a storm, add it and we'll size it on site.</small>`);
-  $('#cd-extras').innerHTML = h;
 }
 function estBox() {
   const S = CD.S, lines = breakdown(), [lo, hi] = total(lines), onsite = lines.filter(x => !x.r);
@@ -99,18 +86,17 @@ function estBox() {
     <p class="cd-fine">${onsite.length ? 'Items marked "At site visit" are not in the range yet. ' : ''}This is a planning range, not a quote. We confirm site conditions, access and soil at a free site visit, then send your exact price.</p></div>`;
 }
 let open = false;
-function update() { projPanel(); extrasPanel(); estBox(); if (open) toggle(true); if (window.CDB) window.CDB.update(); }
+function update() { projPanel(); estBox(); if (open) toggle(true); if (window.CDB) window.CDB.update(); }
 function toggle(v) { open = v; const b = $('#cd-est .cd-est-tog'), body = $('#cd-est .cd-est-body'); body.hidden = !v; b.setAttribute('aria-expanded', v); b.textContent = v ? 'Hide the breakdown' : 'See the breakdown'; }
 $('#cd-est').addEventListener('click', e => { if (e.target.closest('.cd-est-tog')) toggle(!open); });
 
 function setP(key, v) {
   const p = CD.S.proj;
-  if (key === 'drain') v = v === true || v === 'true';
-  else if (['thick', 'turf', 'bench', 'walk'].includes(key)) v = Math.max(0, Math.min(300, Math.round(+v || 0)));
+  if (key === 'thick') v = +v;
   if (p[key] === v) return false;
   p[key] = v; return true;
 }
-for (const id of ['#cd-proj', '#cd-extras']) {
+for (const id of ['#cd-proj']) {
   const el = $(id);
   el.addEventListener('click', e => {
     if (e.target.closest('[data-watch]')) { document.getElementById('cd-build').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (window.CDB) window.CDB.play(); return; }
