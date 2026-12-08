@@ -38,7 +38,8 @@ let S, sel = null, uid = 1, PPF = 10;
 const hist = [], fut = [];
 const logoCache = {}; // id -> {src, out}
 
-function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false }; }
+const PROJ = () => ({ kind: 'build', base: 'pt', thick: 5, surface: 'acrylic', turf: 0, walk: 0, bench: 0, drain: false }); // build/price choices (estimate.js)
+function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false, proj: PROJ() }; }
 const PRESETS = {
   pickle: ['Pickleball', 64, 34, s => { add('pickleball', { x: 32, y: 17 }, s) }],
   pickle2: ['Two pickleball', 60, 60, s => { add('pickleball', { x: 30, y: 15 }, s); add('pickleball', { x: 30, y: 45 }, s) }],
@@ -278,6 +279,7 @@ function render(keepPanel) {
   const courts = items.filter(i => ['pickleball', 'tennis', 'basket', 'foursquare', 'hopscotch', 'shuffle'].includes(i.type));
   let s = `<defs>
     <pattern id="grass" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#6f9a57"/><path d="M0 0h3v6H0z" fill="#76a25d"/></pattern>
+    <pattern id="turf" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#3f9a3c"/><path d="M0 0h1v2H0z" fill="#46a843"/></pattern>
     <clipPath id="slabClip"><rect x="0" y="0" width="${l}" height="${w}"/></clipPath>
     <radialGradient id="poolMask"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".92"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <radialGradient id="poolGlow"><stop offset="0" stop-color="#fff4c8" stop-opacity=".3"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
@@ -287,12 +289,13 @@ function render(keepPanel) {
     </mask>
   </defs>
   <rect x="${VB[0]}" y="${VB[1]}" width="${VB[2]}" height="${VB[3]}" fill="url(#grass)"/>
+  ${S.proj.turf ? `<rect class="cd-turf" x="${-S.proj.turf}" y="${-S.proj.turf}" width="${l + 2 * S.proj.turf}" height="${w + 2 * S.proj.turf}" fill="url(#turf)"/>` : ''}
   <rect x=".6" y=".6" width="${l}" height="${w}" fill="rgba(0,0,0,.18)"/>
   <rect x="0" y="0" width="${l}" height="${w}" fill="${color}"/>
   <g clip-path="url(#slabClip)">
     ${courts.map(fillSVG).join('')}
     ${by('logo').map(logoSVG).join('')}
-    ${courts.map(linesSVG).join('')}
+    <g class="cd-lines">${courts.map(linesSVG).join('')}</g>
   </g>
   <g class="x3d">${courts.map(netSVG).join('')}
   ${by('fence').map(fenceSVG).join('')}
@@ -337,8 +340,9 @@ function render(keepPanel) {
   const cur = S.items.find(i => i.id === sel), tb = $('#cd-ontool');
   tb.hidden = !cur;
   if (cur) { const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
-    $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft']]) : ''; }
+    $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]) : ''; }
   if (!keepPanel) { panel(); syncColors(); } list(); save();
+  if (window.CDE) window.CDE.update();
   if (window.CD3 && window.CD3.active) window.CD3.update();
 }
 
@@ -386,7 +390,7 @@ function panel() {
     const P = LIGHT[it.power];
     h += `<p class="cd-hint"><b>This pole lights about ${(P.sqft * it.heads).toLocaleString()} sq ft</b> (${it.heads} x ${P.sqft.toLocaleString()} sq ft). 16 ft Dominator pole. ${it.power === 'solar' ? 'Each solar light covers about 40 x 50 ft. Solar comes in single or double.' : 'Each 150W light reaches about 30 ft.'} Lights aim straight into the court from the closest edge. Tap "Turn lights on" to see coverage.</p>`;
   } else if (it.type === 'fence') {
-    h += row('Height', seg('h', it.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft']]));
+    h += row('Height', seg('h', it.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]));
     h += row('Color', seg('color', it.color, Object.entries(FENCE_COLORS).map(([k, v]) => [k, v[0]])));
     h += row('Length', `<label class="cd-num"><input type="number" min="2" max="300" step=".5" data-key="flen" value="${Math.round(fenceLen(it) * 2) / 2}"> ft</label>`);
     h += row('Gates', (it.gates.length ? `<ul class="cd-gates">${it.gates.map((g, k) => `<li>${g.w > 6 ? 'Double drive gate' : 'Walk gate'} (${g.w} ft) <button type="button" class="cd-mini warn" data-act="gdel" data-g="${k}">Remove</button></li>`).join('')}</ul>` : '') + `<div class="cd-btns"><button type="button" class="cd-mini" data-act="gate4">+ Walk gate (4 ft)</button><button type="button" class="cd-mini" data-act="gate10">+ Double gate (10 ft)</button></div><small class="cd-note">Drag a gate to slide it along the fence. Drag the round ends to stretch or angle the fence.</small>`);
@@ -527,7 +531,7 @@ $('#cd-presets').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   if (S.items.length && !confirmSoft(b)) return;
   const [, L, W, fn] = PRESETS[b.dataset.p];
-  const keepColor = S.slab.color; S = blank(L, W); S.slab.color = keepColor; fn(S); sel = null; syncSlab(); render(); commit();
+  const keepColor = S.slab.color, keepProj = S.proj; S = blank(L, W); S.slab.color = keepColor; S.proj = keepProj; fn(S); sel = null; syncSlab(); render(); commit();
 });
 function confirmSoft(b) { // two-tap confirm instead of a browser dialog
   if (b.dataset.armed) return true;
@@ -690,7 +694,7 @@ function undo() { if (!hist.length) return; fut.push(snap); snap = hist.pop(); S
 function redo() { if (!fut.length) return; hist.push(snap); snap = fut.pop(); S = JSON.parse(snap); sel = null; syncSlab(); render(); }
 $('#cd-undo').onclick = undo;
 $('#cd-night').onclick = () => { S.night = !S.night; render(); };
-$('#cd-reset').onclick = e => { if (!confirmSoft(e.currentTarget)) return; S = blank(); sel = null; syncSlab(); render(); commit(); };
+$('#cd-reset').onclick = e => { if (!confirmSoft(e.currentTarget)) return; const kp = S.proj; S = blank(); S.proj = kp; sel = null; syncSlab(); render(); commit(); };
 function save() {
   try { localStorage.setItem('ace-court-design', JSON.stringify(S)); } catch (e) { }
   try { const L = {}; for (const i of S.items) if (i.type === 'logo' && logoCache[i.id]) L[i.id] = logoCache[i.id].src; localStorage.setItem('ace-court-logos', JSON.stringify(L)); } catch (e) { }
@@ -726,6 +730,7 @@ function summary() {
     out.push('Chain link fence: ' + Object.entries(by).map(([k, v]) => `${Math.round(v)} ft of ${k}`).join(', ') + (gw ? `, ${gw} walk gate${gw > 1 ? 's' : ''}` : '') + (gd ? `, ${gd} double gate${gd > 1 ? 's' : ''}` : ''));
   }
   const logos = it.filter(i => i.type === 'logo').length; if (logos) out.push(`Custom logo: ${logos}`);
+  if (window.CDE) out.unshift(...window.CDE.projectLines()), out.push('', ...window.CDE.priceLines());
   return out.join('\n');
 }
 async function pngData(width = 1600) {
@@ -787,16 +792,16 @@ function boot() {
     S = loaded; S.items = S.items.filter(i => NAMES[i.type] && (i.type !== 'logo' || logoCache[i.id]));
     for (const i of S.items) { const n = +String(i.id).slice(1); if (n >= uid) uid = n + 1; }
   } else { S = blank(); PRESETS.combo[3](S); }
-  S.night = false;
+  S.night = false; S.proj = Object.assign(PROJ(), S.proj || {});
   for (const i of S.items) { if (i.type === 'basket') i.arc = 'hs'; if (i.type === 'fence' && !FENCE_COLORS[i.color]) i.color = 'black'; if (i.type === 'basket' && !BB_LINES.some(o => o[0] === i.line)) i.line = '#FFFFFF'; }
   Promise.all(S.items.filter(i => i.type === 'logo' && i.erase).map(processLogo)).then(() => render());
   syncSlab(); render(); snap = JSON.stringify(S);
 }
 // hooks for the 3D view (designer3d.js)
-async function flatTexture(ppf = 24) { // the slab paint only, as a canvas
+async function flatTexture(ppf = 24, noLines = false) { // the slab paint only, as a canvas
   const { l, w } = S.slab;
   const clone = svg.cloneNode(true); clone.setAttribute('xmlns', NS);
-  clone.querySelectorAll('.cd-hits,.x3d,.cd-dim').forEach(n => n.remove());
+  clone.querySelectorAll('.cd-hits,.x3d,.cd-dim' + (noLines ? ',.cd-lines' : '')).forEach(n => n.remove());
   const k = Math.min(ppf, 4096 / Math.max(l, w));
   clone.setAttribute('viewBox', `0 0 ${l} ${w}`); clone.setAttribute('width', Math.round(l * k)); clone.setAttribute('height', Math.round(w * k));
   const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone)));
@@ -804,7 +809,7 @@ async function flatTexture(ppf = 24) { // the slab paint only, as a canvas
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS };
+window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), toast: m => toast(m) };
 let view3d = false;
 $('#cd-3d').onclick = async () => {
   view3d = !view3d; const b = $('#cd-3d');

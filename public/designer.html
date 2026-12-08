@@ -33,7 +33,7 @@
 </header>
 <main>
 <link rel="stylesheet" href="/css/designer.css">
-<section class="phead cd-head"><div class="wrap"><span class="eyebrow">Court designer</span><h1>Design your court</h1><p class="lede">Set your slab size, drop in courts, hoops, lights and fence, and paint it your way. Email it to yourself and we'll quote it.</p></div></section>
+<section class="phead cd-head"><div class="wrap"><span class="eyebrow">Court designer</span><h1>Design your court</h1><p class="lede">Pick new court or resurface, set your size, drop in courts, hoops, lights and fence, and paint it your way. You'll see a price range as you go, and you can watch how we build it, step by step.</p></div></section>
 <section class="cd"><div class="wrap cd-grid">
   <div class="cd-stagewrap">
     <div class="cd-stage" id="cd-stage">
@@ -49,6 +49,7 @@
         <button type="button" class="cd-tool" id="cd-undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
       </div>
     </div>
+    <div class="cd-est" id="cd-est" aria-live="polite"></div>
     <div class="cd-actions">
       <button type="button" class="btn btn-blue" id="cd-export">Email me my design</button>
       <button type="button" class="btn btn-line" id="cd-png">Download image</button>
@@ -74,15 +75,16 @@
   </div>
   <aside class="cd-panel">
     <p class="cd-colors" id="cd-colors" aria-live="polite"></p>
-    <details class="cd-card" open><summary>1. Your slab</summary>
+    <details class="cd-card" open><summary>1. Your project</summary><div id="cd-proj"></div></details>
+    <details class="cd-card" open><summary>2. Court size</summary>
       <form id="cd-slabform" class="cd-slab" onsubmit="return false">
         <label>Length<span class="cd-num"><input id="cd-L" type="number" min="10" max="200" step="1" inputmode="numeric"> ft</span></label>
         <label>Width<span class="cd-num"><input id="cd-W" type="number" min="10" max="200" step="1" inputmode="numeric"> ft</span></label>
       </form>
       <div class="cd-row"><span class="cd-lbl">Or start from a layout</span><div class="cd-presets" id="cd-presets"></div></div>
     </details>
-    <details class="cd-card" open><summary>2. Court colors</summary><div id="cd-colorsbox"></div></details>
-    <details class="cd-card" open><summary>3. Add to your court</summary>
+    <details class="cd-card" open><summary>3. Court colors</summary><div id="cd-colorsbox"></div></details>
+    <details class="cd-card" open><summary>4. Add to your court</summary>
       <div class="cd-add" id="cd-add">
         <button type="button" data-add="pickleball">+ Pickleball lines</button>
         <button type="button" data-add="basket">+ Basketball lines</button>
@@ -95,13 +97,14 @@
       </div>
       <input type="file" id="cd-logofile" accept="image/*" hidden>
     </details>
-    <details class="cd-card" open><summary>4. Additional add-ons</summary>
+    <details class="cd-card" open><summary>5. Additional add-ons</summary>
       <div class="cd-add" id="cd-add2">
         <button type="button" data-add="foursquare">+ Four square</button>
         <button type="button" data-add="hopscotch">+ Hopscotch</button>
         <button type="button" data-add="shuffle">+ Shuffleboard</button>
       </div>
     </details>
+    <details class="cd-card" open><summary>6. Around the court</summary><div id="cd-extras"></div></details>
     <div class="cd-card cd-inspcard"><div id="cd-insp"></div></div>
     <details class="cd-card"><summary>On your court</summary><ul class="cd-list" id="cd-list"></ul><button type="button" class="cd-mini warn" id="cd-reset">Start over</button></details>
     <p class="cd-fine">Colors on screen are close but not exact; we bring real samples. Light coverage is an estimate from Dominator's published specs, and we confirm the layout on site.</p>
@@ -109,7 +112,22 @@
 </div>
 <div class="cd-toast" id="cd-toast" role="status" hidden></div>
 </section>
+<section class="cdb" id="cd-build" aria-labelledby="cdb-h"><div class="wrap">
+  <span class="eyebrow">Step by step</span><h2 id="cdb-h">How we build your court</h2>
+  <div class="cdb-grid">
+    <div class="cdb-stage"><svg id="cdb-svg" role="img" aria-label="Cutaway of your court, one building step at a time"></svg></div>
+    <div class="cdb-side">
+      <div class="cdb-step" aria-live="polite"><small id="cdb-n"></small><h3 id="cdb-t"></h3><p id="cdb-p"></p></div>
+      <div class="cdb-ctrl"><button type="button" class="btn btn-line" id="cdb-prev">Back</button><button type="button" class="btn btn-blue" id="cdb-play">▶ Play</button><button type="button" class="btn btn-line" id="cdb-next">Next</button></div>
+      <ol class="cdb-dots" id="cdb-dots"></ol>
+    </div>
+  </div>
+  <p class="cd-fine">Layers are drawn thicker than real life so you can see each one.</p>
+</div></section>
 <script src="/js/designer.js" defer></script>
+<script src="/js/prices.js" defer></script>
+<script src="/js/estimate.js" defer></script>
+<script src="/js/buildsteps.js" defer></script>
 
 </main>
 <footer>
