@@ -75,15 +75,15 @@
   </div>
   <aside class="cd-panel">
     <p class="cd-colors" id="cd-colors" aria-live="polite"></p>
-    <details class="cd-card" open><summary>1. Your project</summary><div id="cd-proj"></div></details>
-    <details class="cd-card" open><summary>2. Court size</summary>
+    <details class="cd-card" id="cdc-proj" open><summary>1. Your project</summary><div id="cd-proj"></div></details>
+    <details class="cd-card" id="cdc-size" open><summary>2. Court size</summary>
       <form id="cd-slabform" class="cd-slab" onsubmit="return false">
         <label>Length<span class="cd-num"><input id="cd-L" type="number" min="10" max="200" step="1" inputmode="numeric"> ft</span></label>
         <label>Width<span class="cd-num"><input id="cd-W" type="number" min="10" max="200" step="1" inputmode="numeric"> ft</span></label>
       </form>
       <div class="cd-row"><span class="cd-lbl">Or start from a layout</span><div class="cd-presets" id="cd-presets"></div></div>
     </details>
-    <details class="cd-card" open><summary>3. Court colors</summary><div id="cd-colorsbox"></div></details>
+    <details class="cd-card" id="cdc-colors" open><summary>3. Court colors</summary><div id="cd-colorsbox"></div></details>
     <details class="cd-card" open><summary>4. Add to your court</summary>
       <div class="cd-add" id="cd-add">
         <button type="button" data-add="pickleball">+ Pickleball lines</button>
@@ -97,7 +97,8 @@
       </div>
       <input type="file" id="cd-logofile" accept="image/*" hidden>
     </details>
-    <details class="cd-card" open><summary>5. Additional add-ons</summary>
+    <details class="cd-card" id="cdc-nets" open><summary>5. Nets</summary><div id="cd-nets"></div></details>
+    <details class="cd-card" id="cdc-games" open><summary>6. Additional add-ons</summary>
       <div class="cd-add" id="cd-add2">
         <button type="button" data-add="foursquare">+ Four square</button>
         <button type="button" data-add="hopscotch">+ Hopscotch</button>

@@ -38,7 +38,7 @@ let S, sel = null, uid = 1, PPF = 10;
 const hist = [], fut = [];
 const logoCache = {}; // id -> {src, out}
 
-const PROJ = () => ({ kind: 'build', base: 'pt', thick: 4, surface: 'acrylic' }); // build/price choices (estimate.js)
+const PROJ = () => ({ kind: 'build', base: 'pt', thick: 4, surface: 'acrylic', net: 'inground' }); // build/price choices (estimate.js)
 function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false, proj: PROJ() }; }
 const PRESETS = {
   pickle: ['Pickleball', 64, 34, s => { add('pickleball', { x: 32, y: 17 }, s) }],
@@ -819,7 +819,7 @@ async function flatTexture(ppf = 24, noLines = false) { // the slab paint only, 
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), toast: m => toast(m) };
+window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), select: id => { sel = id; render(); }, toast: m => toast(m) };
 let view3d = false;
 $('#cd-3d').onclick = async () => {
   view3d = !view3d; const b = $('#cd-3d');

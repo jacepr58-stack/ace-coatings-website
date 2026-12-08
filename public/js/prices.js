@@ -17,7 +17,14 @@ window.ACE_PRICES = {
   cushion: [12.00, 14.00],   // per sq ft, Cushion X court system (used instead of the acrylic coating)
   extraColor: [600, 600],    // each paint color past the standard 2
   hoop: [2800, 2800],        // each, installed
-  net: [750, 750],           // each pickleball or tennis net
+  net: [750, 750],           // each tennis net
+  // Pickleball net choices (per court). In-ground price from Jace; portable prices are Dominator's
+  // own list prices on dominatorhoop.com (checked 2026-12-08).
+  pbNets: {
+    inground: { name: 'In-ground posts and net', note: 'Dominator posts set in the slab. Our standard.', price: [750, 750] },
+    pro: { name: 'Dominator Pro portable', note: 'Portable net on wheels you can roll off the court.', price: [1199, 1199] },
+    promax: { name: 'Dominator Pro Max portable', note: 'Dominator's top rolling portable net, built heavier than the Pro.', price: [1999, 1999] },
+  },
   light: { 1: [1700, 1700], 2: [1900, 1900], 3: [2100, 2100] }, // per pole: single, double, triple
   fence: [56, 62],           // per linear foot, depends on height
   walkGate: [600, 600],      // each 4 ft walk gate
