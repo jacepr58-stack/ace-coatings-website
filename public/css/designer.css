@@ -177,3 +177,6 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 .cd-have input{width:15px;height:15px;accent-color:#FFD866;margin:0}
 .cd-est-list li.have>span:first-child{color:#9fb6d8}
 .cd-est-list li.have b{color:#9fb6d8;font-weight:700}
+.cdb-3d{display:none;width:100%;aspect-ratio:16/10;border-radius:calc(var(--r) - 4px);overflow:hidden;cursor:grab;touch-action:pan-y}
+.cdb-3d canvas{display:block;width:100%!important;height:100%!important}
+@media (max-width:900px){.cdb-3d{aspect-ratio:4/3}}

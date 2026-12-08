@@ -54,10 +54,11 @@ function steps(p) {
 }
 
 /* ---------- drawing ---------- */
-let tex = { color: '', full: '' }, texKey = '', cur = 0, timer = 0;
+let tex = { color: '', full: '' }, texC = {}, texN = 0, texKey = '', cur = 0, timer = 0, use3d = false;
 function draw() {
   const S = CD.S, p = S.proj, L = S.slab.l, W = S.slab.w, mx = Math.max(L, W);
   const list = steps(p), at = Object.fromEntries(list.map(([k], i) => [k, i]));
+  if (use3d) { window.CDB3.show({ L, W, p, keys: list.map(x => x[0]), cur, tex: texC, texKey: texN }); caption(list, p); return; }
   const on = k => at[k] !== undefined && cur >= at[k];
   const cls = k => `class="bl${on(k) ? ' on' : ''}"`;
   const m = mx * .2, Pd = mx * .13, G = mx * .2;          // margin, pit depth, ground below the pit (drawn taller than real life so you can see the layers)
@@ -126,7 +127,9 @@ function draw() {
   svg.setAttribute('viewBox', vb.map(v => v.toFixed(2)).join(' '));
   svg.innerHTML = `<defs><pattern id="cdb-gravel" width="${mx * .02}" height="${mx * .02}" patternUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="#a39d92"/><circle cx="${mx * .005}" cy="${mx * .006}" r="${mx * .003}" fill="#857f74"/><circle cx="${mx * .014}" cy="${mx * .013}" r="${mx * .0035}" fill="#bdb7ab"/></pattern>
     <marker id="cdb-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c8102e"/></marker></defs>${s}`;
-  // caption + controls
+  caption(list, p);
+}
+function caption(list, p) {
   const [, t, d] = list[cur];
   $('#cdb-n').textContent = `Step ${cur + 1} of ${list.length}`;
   $('#cdb-t').textContent = t; $('#cdb-p').textContent = d;
@@ -149,8 +152,8 @@ async function refreshTex() {
   if (key === texKey) return; texKey = key;
   try {
     const [a, b] = await Promise.all([CD.flatTexture(8, true), CD.flatTexture(10)]);
-    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') };
-  } catch (e) { tex = { color: '', full: '' }; }
+    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b }; texN++;
+  } catch (e) { tex = { color: '', full: '' }; texC = {}; }
   draw();
 }
 function go(i) { const n = steps(CD.S.proj).length; cur = Math.max(0, Math.min(n - 1, i)); draw(); }
@@ -174,4 +177,8 @@ function update() {
 }
 window.CDB = { update, play };
 update();
+// swap in the 3D scene once it loads; keep the flat drawing if WebGL isn't available
+if (window.WebGLRenderingContext) import('/js/buildsteps3d.js').then(() => {
+  try { window.CDB3.init($('#cdb-3d')); use3d = true; svg.style.display = 'none'; $('#cdb-3d').style.display = 'block'; draw(); } catch (e) { }
+}).catch(() => { });
 })();
