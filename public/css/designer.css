@@ -159,3 +159,6 @@ input[type=range]{width:100%;accent-color:var(--blue)}
   .cdb-step p{min-height:0}
   .cd-est-num{font-size:1.4rem}
 }
+.cd-ontool button.rot{margin-left:auto;background:#FFD866;color:#1a1300}
+.cd-ontool button.rot:not([hidden])+.del{margin-left:0}
+@media (max-width:900px){.cd-ontool button.rot{margin-left:0}}

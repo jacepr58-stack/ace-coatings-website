@@ -337,7 +337,7 @@ function render(keepPanel) {
   $('#cd-colors').classList.toggle('warn', nc > 2);
   const cur = S.items.find(i => i.id === sel), tb = $('#cd-ontool');
   tb.hidden = !cur;
-  if (cur) { const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
+  if (cur) { const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('[data-act=rot]').hidden = !['basket', 'pickleball', 'tennis', 'foursquare', 'hopscotch', 'shuffle'].includes(cur.type); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
     $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]) : ''; }
   if (!keepPanel) { panel(); syncColors(); } list(); save();
   if (window.CDE) window.CDE.update();
@@ -431,7 +431,19 @@ function setProp(it, key, v) {
 function act(it, a, g) {
   if (a === 'del') { S.items = S.items.filter(i => i !== it); sel = null; }
   if (a === 'dup') { const c = JSON.parse(JSON.stringify(it)); c.id = nid(); c.x += 3; c.y += 3; if (c.type === 'fence') { c.x2 += 3; c.y2 += 3; } if (c.type === 'logo') logoCache[c.id] = logoCache[it.id]; S.items.push(c); sel = c.id; }
-  if (a === 'rot') it.rot = ((it.rot || 0) + 90) % 360;
+  if (a === 'rot') {
+    it.rot = ((it.rot || 0) + 90) % 360;
+    if (it.type === 'basket') { // move the baseline to the slab edge it now faces, and bring its hoops along
+      const { l, w } = S.slab, ox = it.x, oy = it.y, [ux, uy] = dir(it.rot - 90), oLen = it.len;
+      const pos = { 0: [0, w / 2], 90: [l / 2, 0], 180: [l, w / 2], 270: [l / 2, w] }[it.rot];
+      if (it.ext === 'full') it.len = clamp(Math.round(it.rot % 180 ? w : l), 40, 94);
+      const ends = [[ox, oy], ...(it.ext === 'full' ? [[ox + ux * oLen, oy + uy * oLen]] : [])];
+      it.x = pos[0]; it.y = pos[1];
+      if (it.ext === 'full') { if (it.rot === 0) it.x = (l - it.len) / 2; if (it.rot === 180) it.x = (l + it.len) / 2; if (it.rot === 90) it.y = (w - it.len) / 2; if (it.rot === 270) it.y = (w + it.len) / 2; }
+      const [vx, vy] = dir(it.rot), newEnds = [[it.x, it.y], [it.x + vx * it.len, it.y + vy * it.len]];
+      ends.forEach(([ex, ey], k) => { const h = S.items.find(q => q.type === 'hoop' && Math.hypot(q.x - ex, q.y - ey) < 6); if (h) { h.x = newEnds[k][0]; h.y = newEnds[k][1]; } });
+    }
+  }
   if (a === 'hoopHere') { add('hoop', { x: it.x, y: it.y }); }
   if (a === 'gate4' || a === 'gate10') {
     const w = a === 'gate4' ? 4 : 10, L = fenceLen(it);
