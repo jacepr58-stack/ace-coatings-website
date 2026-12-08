@@ -38,7 +38,7 @@ let S, sel = null, uid = 1, PPF = 10;
 const hist = [], fut = [];
 const logoCache = {}; // id -> {src, out}
 
-const PROJ = () => ({ kind: 'build', base: 'pt', thick: 5, surface: 'acrylic' }); // build/price choices (estimate.js)
+const PROJ = () => ({ kind: 'build', base: 'pt', thick: 4, surface: 'acrylic' }); // build/price choices (estimate.js)
 function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false, proj: PROJ() }; }
 const PRESETS = {
   pickle: ['Pickleball', 64, 34, s => { add('pickleball', { x: 32, y: 17 }, s) }],

@@ -43,7 +43,7 @@ function steps(p) {
     ['vapor', 'Vapor barrier', 'A plastic sheet keeps ground moisture from pushing up through the concrete, which is what makes court coatings bubble and peel.'],
     rebar ? ['steel', 'Rebar grid', 'A grid of steel rebar sits on chairs so it ends up in the middle of the slab, where it does the most good.']
       : ['steel', 'Post-tension cables', 'Steel cables run both directions across the slab, with anchors at every edge.'],
-    ['pour', 'Concrete pour', `We pour ${p.thick} inches of concrete, then float and finish it flat and smooth.`],
+    ['pour', 'Concrete pour', `We pour ${CDE.thickOf(p)} inches of concrete, then float and finish it flat and smooth.`],
     rebar ? ['cuts', 'Saw cuts', 'Concrete always cracks a little as it shrinks. Saw cuts tell it where to crack, in straight lines, instead of random ones across your court.']
       : ['stress', 'Stressing the cables', 'Once the concrete is strong enough, the cables are pulled tight. That squeezes the whole slab together, so it needs no saw cuts and fights cracking for years.'],
     ['resurfacer', 'Acrylic resurfacer', 'After the slab cures, a sand-filled acrylic layer fills the pores and gives the color coats an even base.'],
@@ -61,7 +61,7 @@ function draw() {
   const on = k => at[k] !== undefined && cur >= at[k];
   const cls = k => `class="bl${on(k) ? ' on' : ''}"`;
   const m = mx * .2, Pd = mx * .13, G = mx * .2;          // margin, pit depth, ground below the pit (drawn taller than real life so you can see the layers)
-  const conc = Pd * (.34 + (p.thick - 4) * .07), vap = Pd * .03, base = Pd - conc - vap;
+  const conc = Pd * (.34 + (CDE.thickOf(p) - 4) * .07), vap = Pd * .03, base = Pd - conc - vap;
   const zb = -Pd + base, zv = zb + vap;                    // top of road base, top of vapor barrier
   const coat = mx * .012;
   let s = '';

@@ -8,7 +8,8 @@ window.ACE_PRICES = {
     reinforced: [9.50, 12.00],
     pt: [13.00, 16.00],
   },
-  // The concrete ranges above are for a 4 in slab. Each extra inch adds this per sq ft
+  ptThick: 6,               // post-tension is always 6 in, so its price doesn't change with thickness
+  // The reinforced range above is for a 4 in slab. Each extra inch adds this per sq ft
   // (Jace: 4 in to 5 in adds about $1,600 on an 1,800 sq ft pad, so about $0.89/sq ft per inch).
   perInch: 1600 / 1800,
 

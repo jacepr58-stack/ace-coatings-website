@@ -16,8 +16,9 @@ const BASE_NOTE = {
   pt: 'Steel cables are pulled tight after the pour, squeezing the slab together. No saw cuts, and the best crack resistance you can get.',
 };
 
+const thickOf = p => p.base === 'pt' ? P.ptThick : p.thick; // post-tension is always the standard thickness
 function concreteRate(p) { // [lo, hi] per sq ft for the chosen concrete and thickness
-  const add = (p.thick - 4) * P.perInch, [lo, hi] = P.concrete[p.base];
+  const add = p.base === 'pt' ? 0 : (p.thick - 4) * P.perInch, [lo, hi] = P.concrete[p.base];
   return [lo + add, hi + add];
 }
 const times = (r, n) => r ? [r[0] * n, r[1] * n] : null;
@@ -25,7 +26,7 @@ const times = (r, n) => r ? [r[0] * n, r[1] * n] : null;
 function breakdown() {
   const S = CD.S, p = S.proj, { l, w } = S.slab, area = l * w, it = S.items, out = [];
   const line = (label, r, detail = '') => out.push({ label, r, detail });
-  if (p.kind === 'build') line(`${p.thick} in ${BASE[p.base].toLowerCase()} slab`, times(concreteRate(p), area), `${area.toLocaleString()} sq ft at ${rate(concreteRate(p))}/sq ft`);
+  if (p.kind === 'build') line(`${thickOf(p)} in ${BASE[p.base].toLowerCase()} slab`, times(concreteRate(p), area), `${area.toLocaleString()} sq ft at ${rate(concreteRate(p))}/sq ft`);
   const cushion = p.surface === 'cushion', surf = cushion ? P.cushion : P.coating;
   line(p.kind === 'build' ? (cushion ? 'Cushion X court surface' : 'Acrylic court coating') : `Resurface: clean, prep and ${cushion ? 'Cushion X surface' : 'acrylic recoat'}`, times(surf, area), `${area.toLocaleString()} sq ft at ${rate(surf)}/sq ft`);
   if (p.kind === 'resurface') line('Crack repair', null, 'We check every crack on site');
@@ -70,7 +71,8 @@ function projPanel() {
   let h = row('Project', seg('kind', p.kind, [['build', 'New court'], ['resurface', 'Resurface my court']]));
   if (p.kind === 'build') {
     h += row('Concrete', seg('base', p.base, [['reinforced', 'Reinforced (rebar)', rate(P.concrete.reinforced) + '/sq ft'], ['pt', 'Post-tension', rate(P.concrete.pt) + '/sq ft']]) + `<small class="cd-note">${BASE_NOTE[p.base]}</small>`);
-    h += row('Slab thickness', seg('thick', p.thick, [4, 5, 6].map(t => [t, `${t} in`, rate(concreteRate({ ...p, thick: t })) + '/sq ft'])));
+    if (p.base === 'pt') h += row('Slab thickness', `<p class="cd-hint">${P.ptThick} in, our standard for post-tension.</p>`);
+    else h += row('Slab thickness', seg('thick', p.thick, [4, 5, 6].map(t => [t, `${t} in`, rate(concreteRate({ ...p, thick: t })) + '/sq ft'])));
   } else {
     h += `<p class="cd-hint">We clean, repair cracks and recoat your existing court with fresh acrylic and new lines.</p>`;
   }
@@ -108,12 +110,12 @@ for (const id of ['#cd-proj']) {
 
 function projectLines() {
   const p = CD.S.proj;
-  return [p.kind === 'build' ? `Project: new court, ${p.thick} in ${BASE[p.base].toLowerCase()}, ${p.surface} surface` : `Project: resurface existing court, ${p.surface} surface`];
+  return [p.kind === 'build' ? `Project: new court, ${thickOf(p)} in ${BASE[p.base].toLowerCase()}, ${p.surface} surface` : `Project: resurface existing court, ${p.surface} surface`];
 }
 function priceLines() {
   const lines = breakdown(), [lo, hi] = total(lines);
   return [`Planning range: ${money(lo)} - ${money(hi)}`, ...lines.map(x => `  ${x.label}: ${x.r ? rng(x.r).replace('–', ' - ') : 'at site visit'}${x.detail ? ` (${x.detail})` : ''}`)];
 }
-window.CDE = { update, breakdown, total, projectLines, priceLines, concreteRate, BASE };
+window.CDE = { update, thickOf, breakdown, total, projectLines, priceLines, concreteRate, BASE };
 update();
 })();
