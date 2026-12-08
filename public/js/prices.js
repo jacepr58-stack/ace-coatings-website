@@ -13,7 +13,7 @@ window.ACE_PRICES = {
   // (Jace: 4 in to 5 in adds about $1,600 on an 1,800 sq ft pad, so about $0.89/sq ft per inch).
   perInch: 1600 / 1800,
 
-  coating: [3.60, 4.25],     // per sq ft, acrylic coating (new build or resurface)
+  coating: [2.90, 4.00],     // per sq ft, acrylic coating (new build or resurface)
   cushion: [12.00, 14.00],   // per sq ft, Cushion X court system (used instead of the acrylic coating)
   extraColor: [600, 600],    // each paint color past the standard 2
   hoop: [2800, 2800],        // each, installed
