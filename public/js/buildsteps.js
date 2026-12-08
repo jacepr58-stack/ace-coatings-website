@@ -26,6 +26,14 @@ const img = (href, L, W, z, extra = '') => href ? `<image href="${href}" width="
 /* ---------- the steps ---------- */
 function steps(p) {
   const rebar = p.base === 'reinforced';
+  if (p.kind === 'coat') return [
+    ['today', 'Your new slab', 'Fresh concrete, poured by your concrete crew. We coat once it has cured, usually about 28 days after the pour.'],
+    ['clean', 'Prep the new concrete', 'We check the slab is cured and flat, pressure wash off curing compound and dust, and flood it to find any low spots, so the coating bonds tight.'],
+    ['resurfacer', 'Acrylic resurfacer', 'A sand-filled acrylic layer fills the pores of the new concrete and gives the color coats an even base.'],
+    ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
+    ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
+    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp. Then it is game time.'],
+  ];
   if (p.kind === 'resurface') return [
     ['today', 'Your court today', 'Faded color, worn lines and a few cracks. The slab underneath is still good, so we recoat instead of rebuild.'],
     ['clean', 'Clean and prep', 'We pressure wash the whole court and scrape off loose paint, dirt and anything growing in the cracks, so the new coating bonds to the slab.'],
@@ -107,12 +115,12 @@ function draw() {
   } else {
     // resurface: the existing slab is already there
     s += box(0, L, 0, W, -Pd, zb, '#9b958a', { top: 'url(#cdb-gravel)' }) + box(0, L, 0, W, zv, 0, '#c9c6bf') + box(0, L, 0, W, zb, zv, '#cfe3f7');
-    const worn = cur < at.clean, cracks = crackPaths(L, W);
-    s += `<g>${box(0, L, 0, W, 0, coat, '#7f8b84', { top: '#9aa39d' })}${img(tex.full, L, W, coat, `opacity="${worn ? .45 : .62}"`)}</g>`;
+    const worn = cur < at.clean, cracks = p.kind === 'coat' ? [] : crackPaths(L, W);
+    s += p.kind === 'coat' ? `<g>${box(0, L, 0, W, 0, coat, '#c9c6bf', { top: worn ? '#c9c6bf' : '#d6d3cc' })}</g>` : `<g>${box(0, L, 0, W, 0, coat, '#7f8b84', { top: '#9aa39d' })}${img(tex.full, L, W, coat, `opacity="${worn ? .45 : .62}"`)}</g>`;
     s += `<g class="crk">${cracks.map(c => seg(c[0], c[1], on('cracks') ? '#e9e6df' : '#2b2a28', mx * (on('cracks') ? .007 : .004))).join('')}</g>`;
   }
   // coating layers stack up on top of the slab
-  let z = p.kind === 'resurface' ? coat : 0;
+  let z = p.kind !== 'build' ? coat : 0;
   const layer = (k, col, h, top) => { const g = `<g ${cls(k)}>${box(0, L, 0, W, z, z + h, col, { top: top || col })}</g>`; if (on(k)) z += h; return g; };
   s += layer('resurfacer', '#4b4f55', coat);
   if (p.surface === 'cushion') s += layer('cushion', '#2d2f33', coat * 1.6);
@@ -133,7 +141,9 @@ function caption(list, p) {
   const [, t, d] = list[cur];
   $('#cdb-n').textContent = `Step ${cur + 1} of ${list.length}`;
   $('#cdb-t').textContent = t; $('#cdb-p').textContent = d;
-  $('#cdb-h').textContent = p.kind === 'build' ? `How we build your ${p.base === 'pt' ? 'post-tension' : 'reinforced'} concrete court` : 'How we resurface your court';
+  const tag = $('#cdb-tag'), key = p.kind + cur + t;
+  if (tag.dataset.k !== key) { tag.dataset.k = key; tag.querySelector('small').textContent = `Step ${cur + 1}`; tag.querySelector('b').textContent = t; tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop'); }
+  $('#cdb-h').textContent = p.kind === 'build' ? `How we build your ${p.base === 'pt' ? 'post-tension' : 'reinforced'} concrete court` : p.kind === 'coat' ? 'How we surface your new concrete' : 'How we resurface your court';
   $('#cdb-dots').innerHTML = list.map(([, tt], i) => `<li><button type="button" data-i="${i}" aria-current="${i === cur}" title="${tt}"><span>${i + 1}</span>${tt}</button></li>`).join('');
   $('#cdb-prev').disabled = cur === 0; $('#cdb-next').disabled = cur === list.length - 1;
 }

@@ -148,13 +148,19 @@ function build(st) {
     // resurface: the old court is already there
     world.add(slab(base, M({ color: 0xa7a095 }), -D)); world.add(slab(vap, M({ color: 0xd6e8fb }), yb));
     world.add(slab(conc, M({ color: 0xc8c5bd }), yv));
-    const worn = new THREE.Group();
+    const worn = new THREE.Group(), fresh = p.kind === 'coat';
+    if (fresh) { // brand-new slab: plain clean concrete, no old paint or cracks
+      const wornM = M({ color: 0xc4c1b9, roughness: .95 }), crackM = M({ color: 0xc4c1b9 });
+      worn.add(slab(coat, wornM, 0)); world.add(worn);
+      scene.userData.worn = { wornM, crackM, worn, fresh };
+    } else {
     const wornM = M({ map: tex.full ? texOf(tex.full) : null, color: 0xb8bdb5, transparent: true, opacity: .75 });
     worn.add(slab(coat, wornM, 0));
     const crackM = M({ color: 0x2b2a28 }), rnd = mulberry(7), cracks = new THREE.Group();
     for (let k = 0; k < 5; k++) { let x = (rnd() - .5) * L * .8, z = (rnd() - .5) * W * .8; const a0 = rnd() * 6.28; for (let i = 0; i < 6; i++) { const a = a0 + (rnd() - .5), len = mx * .05, nx = x + Math.cos(a) * len, nz = z + Math.sin(a) * len; if (Math.abs(nx) > L / 2 - 1 || Math.abs(nz) > W / 2 - 1) break; const c = mesh(new THREE.BoxGeometry(len, .04, .12), crackM, (x + nx) / 2, coat + .02, (z + nz) / 2, false); c.rotation.y = -a; cracks.add(c); x = nx; z = nz; } }
     worn.add(cracks); world.add(worn);
     scene.userData.worn = { wornM, crackM, worn };
+    }
   }
   // coating layers
   let y = build ? 0 : coat;
@@ -204,6 +210,7 @@ function show(st) {
   }
   if (roller) roller.visible = cur === at.compact;
   if (scene.userData.floorM) scene.userData.floorM.color.set(cur >= at.compact ? 0xb59a84 : 0xffffff);
-  if (scene.userData.worn) { const w = scene.userData.worn; w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
+  if (scene.userData.worn && scene.userData.worn.fresh) { const w = scene.userData.worn; w.wornM.color.set(cur >= at.clean ? 0xd3d0c9 : 0xc4c1b9); w.worn.visible = cur < at.resurfacer; }
+  else if (scene.userData.worn) { const w = scene.userData.worn; w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
 }
 window.CDB3 = { init, show };

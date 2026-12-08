@@ -30,7 +30,7 @@ function breakdown() {
   const first = t => (it.find(i => i.type === t) || {}).id;
   if (p.kind === 'build') line(`${thickOf(p)} in ${BASE[p.base].toLowerCase()} slab`, times(concreteRate(p), area), `${area.toLocaleString()} sq ft at ${rate(concreteRate(p))}/sq ft`);
   const cushion = p.surface === 'cushion', surf = cushion ? P.cushion : P.coating;
-  line(p.kind === 'build' ? (cushion ? 'Cushion X court surface' : 'Acrylic court coating') : `Resurface: clean, prep and ${cushion ? 'Cushion X surface' : 'acrylic recoat'}`, times(surf, area), `${area.toLocaleString()} sq ft at ${rate(surf)}/sq ft`);
+  line(p.kind !== 'resurface' ? (cushion ? 'Cushion X court surface' : 'Acrylic court coating') + (p.kind === 'coat' ? ' on your new concrete' : '') : `Resurface: clean, prep and ${cushion ? 'Cushion X surface' : 'acrylic recoat'}`, times(surf, area), `${area.toLocaleString()} sq ft at ${rate(surf)}/sq ft`);
   if (p.kind === 'resurface') line('Crack repair', null, 'We check every crack on site');
   const nc = CD.paintColors();
   if (nc > 2) line(`${nc - 2} extra paint color${nc > 3 ? 's' : ''}`, times(P.extraColor, nc - 2), 'Past our standard 2-color court', 'cdc-colors');
@@ -72,21 +72,23 @@ function total(lines) {
 /* ---------- panels ---------- */
 function projPanel() {
   const p = CD.S.proj;
-  let h = row('Project', seg('kind', p.kind, [['build', 'New court'], ['resurface', 'Resurface my court']]));
+  let h = row('Project', seg('kind', p.kind, [['build', 'Build my court'], ['coat', 'Surface my new concrete'], ['resurface', 'Resurface my court']]));
   if (p.kind === 'build') {
     h += row('Concrete', seg('base', p.base, [['reinforced', 'Reinforced (rebar)', rate(P.concrete.reinforced) + '/sq ft'], ['pt', 'Post-tension', rate(P.concrete.pt) + '/sq ft']]) + `<small class="cd-note">${BASE_NOTE[p.base]}</small>`);
     if (p.base === 'pt') h += row('Slab thickness', `<p class="cd-hint">${P.ptThick} in, our standard for post-tension.</p>`);
     else h += row('Slab thickness', seg('thick', p.thick, [4, 5, 6].map(t => [t, `${t} in`, rate(concreteRate({ ...p, thick: t })) + '/sq ft'])));
+  } else if (p.kind === 'coat') {
+    h += `<p class="cd-hint">Someone else poured your slab and it is ready for color. We prep the fresh concrete and coat it with acrylic and new lines.</p>`;
   } else {
     h += `<p class="cd-hint">We clean, repair cracks and recoat your existing court with fresh acrylic and new lines.</p>`;
   }
   h += row('Surface', seg('surface', p.surface, [['acrylic', 'Acrylic', rate(P.coating) + '/sq ft'], ['cushion', 'Cushion X', rate(P.cushion) + '/sq ft']]) + (p.surface === 'cushion' ? `<small class="cd-note">A cushioned surface with some give, easier on knees and backs.</small>` : ''));
-  if (p.kind === 'build') h += `<button type="button" class="cd-mini cd-watch" data-watch>▶ Watch how we build it</button>`;
+  h += `<button type="button" class="cd-mini cd-watch" data-watch>▶ Watch how we ${p.kind === 'build' ? 'build' : 'surface'} it</button>`;
   $('#cd-proj').innerHTML = h;
 }
 function estBox() {
   const S = CD.S, lines = breakdown(), [lo, hi] = total(lines), onsite = lines.filter(x => !x.r);
-  $('#cd-est').innerHTML = `<div class="cd-est-top"><div><span class="cd-lbl">Your planning range</span><b class="cd-est-num">${money(lo)} – ${money(hi)}</b><small>${S.proj.kind === 'build' ? 'New' : 'Resurfaced'} ${S.slab.l} x ${S.slab.w} ft court, installed</small></div>
+  $('#cd-est').innerHTML = `<div class="cd-est-top"><div><span class="cd-lbl">Your planning range</span><b class="cd-est-num">${money(lo)} – ${money(hi)}</b><small>${{ build: 'New', coat: 'Surfaced', resurface: 'Resurfaced' }[S.proj.kind]} ${S.slab.l} x ${S.slab.w} ft court, installed</small></div>
     <button type="button" class="btn btn-line cd-est-tog" aria-expanded="false">See the breakdown</button></div>
     <div class="cd-est-body" hidden><ul class="cd-est-list">${lines.map(x => `<li class="${x.have ? 'have' : ''}"><span>${x.label}${x.detail ? `<small>${x.detail}</small>` : ''}${x.hk ? `<label class="cd-have"><input type="checkbox" data-have="${x.hk}"${x.have ? ' checked' : ''}> I already have this (leave it out of my price)</label>` : ''}</span><span class="cd-est-r"><b class="${x.r ? '' : 'tbd'}">${x.have ? 'Already have' : x.r ? rng(x.r) : 'At site visit'}</b>${x.go ? `<button type="button" class="cd-chg" data-go="${x.go}">Change</button>` : ''}</span></li>`).join('')}</ul>
     <p class="cd-fine">${onsite.length ? 'Items marked "At site visit" are not in the range yet. ' : ''}This is a planning range, not a quote. We confirm site conditions, access and soil at a free site visit, then send your exact price.</p></div>`;
@@ -133,7 +135,7 @@ for (const id of ['#cd-proj', '#cd-nets']) {
 
 function projectLines() {
   const p = CD.S.proj;
-  return [p.kind === 'build' ? `Project: new court, ${thickOf(p)} in ${BASE[p.base].toLowerCase()}, ${p.surface} surface` : `Project: resurface existing court, ${p.surface} surface`];
+  return [p.kind === 'build' ? `Project: new court, ${thickOf(p)} in ${BASE[p.base].toLowerCase()}, ${p.surface} surface` : p.kind === 'coat' ? `Project: surface new concrete (poured by others), ${p.surface} surface` : `Project: resurface existing court, ${p.surface} surface`];
 }
 function priceLines() {
   const lines = breakdown(), [lo, hi] = total(lines);
