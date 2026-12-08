@@ -25,7 +25,8 @@ const times = (r, n) => r ? [r[0] * n, r[1] * n] : null;
 
 function breakdown() {
   const S = CD.S, p = S.proj, { l, w } = S.slab, area = l * w, it = S.items, out = [];
-  const line = (label, r, detail = '', go = 'cdc-proj') => out.push({ label, r, detail, go });
+  const have = p.have || {};
+  const line = (label, r, detail = '', go = 'cdc-proj', hk = '') => out.push({ label, r, detail, go, hk, have: !!(hk && have[hk]) });
   const first = t => (it.find(i => i.type === t) || {}).id;
   if (p.kind === 'build') line(`${thickOf(p)} in ${BASE[p.base].toLowerCase()} slab`, times(concreteRate(p), area), `${area.toLocaleString()} sq ft at ${rate(concreteRate(p))}/sq ft`);
   const cushion = p.surface === 'cushion', surf = cushion ? P.cushion : P.coating;
@@ -39,14 +40,14 @@ function breakdown() {
     line(`Basketball lines: ${name}`, times(P.basketball[b.pkg], halves), `${halves} half court${halves > 1 ? 's' : ''}`, '#' + b.id);
   }
   const n = t => it.filter(i => i.type === t).length;
-  if (n('hoop')) line(`Basketball hoop${n('hoop') > 1 ? 's' : ''}, installed`, times(P.hoop, n('hoop')), `${n('hoop')} x ${rng(P.hoop)}`, '#' + first('hoop'));
+  if (n('hoop')) line(`Basketball hoop${n('hoop') > 1 ? 's' : ''}, installed`, times(P.hoop, n('hoop')), `${n('hoop')} x ${rng(P.hoop)}`, '#' + first('hoop'), 'hoop');
   const pbn = it.filter(i => i.type === 'pickleball' && i.net).length, NT = P.pbNets[p.net] || P.pbNets.inground;
-  if (pbn) line(`Pickleball net${pbn > 1 ? 's' : ''}: ${NT.name}`, times(NT.price, pbn), `${pbn} x ${rng(NT.price)}`, 'cdc-nets');
+  if (pbn) line(`Pickleball net${pbn > 1 ? 's' : ''}: ${NT.name}`, times(NT.price, pbn), `${pbn} x ${rng(NT.price)}`, 'cdc-nets', 'pbnet');
   const tn = it.filter(i => i.type === 'tennis' && i.net).length;
-  if (tn) line(`Tennis net${tn > 1 ? 's' : ''}`, times(P.net, tn), `${tn} x ${rng(P.net)}`, '#' + first('tennis'));
+  if (tn) line(`Tennis net${tn > 1 ? 's' : ''}`, times(P.net, tn), `${tn} x ${rng(P.net)}`, '#' + first('tennis'), 'tnet');
   for (const h of [1, 2, 3]) {
     const k = it.filter(i => i.type === 'light' && i.heads === h).length;
-    if (k) line(`${['', 'Single', 'Double', 'Triple'][h]} light pole${k > 1 ? 's' : ''}`, times(P.light[h], k), `${k} x ${rng(P.light[h])}`, '#' + it.find(i => i.type === 'light' && i.heads === h).id);
+    if (k) line(`${['', 'Single', 'Double', 'Triple'][h]} light pole${k > 1 ? 's' : ''}`, times(P.light[h], k), `${k} x ${rng(P.light[h])}`, '#' + it.find(i => i.type === 'light' && i.heads === h).id, 'light' + h);
   }
   const fences = it.filter(i => i.type === 'fence');
   if (fences.length) {
@@ -54,16 +55,16 @@ function breakdown() {
     for (const f of fences) { lf += CD.fenceLen(f) - f.gates.reduce((a, g) => a + g.w, 0); for (const g of f.gates) g.w > 6 ? dg++ : wg++; }
     lf = Math.round(lf);
     const hs = [...new Set(fences.map(f => f.h))].sort((a, b) => a - b).join(' and ');
-    line(`Chain link fence, ${hs} ft`, times(P.fence, lf), `${lf} ft at ${rate(P.fence)}/ft`, '#' + fences[0].id);
-    if (wg) line(`Walk gate${wg > 1 ? 's' : ''}`, times(P.walkGate, wg), `${wg} x ${rng(P.walkGate)}`, '#' + (fences.find(f => f.gates.some(g => g.w <= 6)) || fences[0]).id);
-    if (dg) line(`Double drive gate${dg > 1 ? 's' : ''}`, times(P.doubleGate, dg), `${dg} gate${dg > 1 ? 's' : ''}`, '#' + (fences.find(f => f.gates.some(g => g.w > 6)) || fences[0]).id);
+    line(`Chain link fence, ${hs} ft`, times(P.fence, lf), `${lf} ft at ${rate(P.fence)}/ft`, '#' + fences[0].id, 'fence');
+    if (wg) line(`Walk gate${wg > 1 ? 's' : ''}`, times(P.walkGate, wg), `${wg} x ${rng(P.walkGate)}`, '#' + (fences.find(f => f.gates.some(g => g.w <= 6)) || fences[0]).id, 'wgate');
+    if (dg) line(`Double drive gate${dg > 1 ? 's' : ''}`, times(P.doubleGate, dg), `${dg} gate${dg > 1 ? 's' : ''}`, '#' + (fences.find(f => f.gates.some(g => g.w > 6)) || fences[0]).id, 'dgate');
   }
   if (n('logo')) line(`Custom logo${n('logo') > 1 ? 's' : ''}`, times(P.logo, n('logo')), 'Starting price, depends on size', '#' + first('logo'));
   for (const t of ['foursquare', 'hopscotch', 'shuffle']) if (n(t)) line(`${CD.NAMES[t]} lines`, times(P.games, n(t)), `${n(t)} x ${rng(P.games)}`, '#' + first(t));
   return out;
 }
 function total(lines) {
-  let lo = 0, hi = 0; for (const x of lines) if (x.r) { lo += x.r[0]; hi += x.r[1]; }
+  let lo = 0, hi = 0; for (const x of lines) if (x.r && !x.have) { lo += x.r[0]; hi += x.r[1]; }
   const R = P.round || 100;
   return [Math.floor(lo / R) * R, Math.ceil(hi / R) * R];
 }
@@ -87,17 +88,22 @@ function estBox() {
   const S = CD.S, lines = breakdown(), [lo, hi] = total(lines), onsite = lines.filter(x => !x.r);
   $('#cd-est').innerHTML = `<div class="cd-est-top"><div><span class="cd-lbl">Your planning range</span><b class="cd-est-num">${money(lo)} – ${money(hi)}</b><small>${S.proj.kind === 'build' ? 'New' : 'Resurfaced'} ${S.slab.l} x ${S.slab.w} ft court, installed</small></div>
     <button type="button" class="btn btn-line cd-est-tog" aria-expanded="false">See the breakdown</button></div>
-    <div class="cd-est-body" hidden><ul class="cd-est-list">${lines.map(x => `<li><span>${x.label}${x.detail ? `<small>${x.detail}</small>` : ''}</span><span class="cd-est-r"><b class="${x.r ? '' : 'tbd'}">${x.r ? rng(x.r) : 'At site visit'}</b>${x.go ? `<button type="button" class="cd-chg" data-go="${x.go}">Change</button>` : ''}</span></li>`).join('')}</ul>
+    <div class="cd-est-body" hidden><ul class="cd-est-list">${lines.map(x => `<li class="${x.have ? 'have' : ''}"><span>${x.label}${x.detail ? `<small>${x.detail}</small>` : ''}${x.hk ? `<label class="cd-have"><input type="checkbox" data-have="${x.hk}"${x.have ? ' checked' : ''}> I already have this (leave it out of my price)</label>` : ''}</span><span class="cd-est-r"><b class="${x.r ? '' : 'tbd'}">${x.have ? 'Already have' : x.r ? rng(x.r) : 'At site visit'}</b>${x.go ? `<button type="button" class="cd-chg" data-go="${x.go}">Change</button>` : ''}</span></li>`).join('')}</ul>
     <p class="cd-fine">${onsite.length ? 'Items marked "At site visit" are not in the range yet. ' : ''}This is a planning range, not a quote. We confirm site conditions, access and soil at a free site visit, then send your exact price.</p></div>`;
 }
 function netsPanel() {
   const p = CD.S.proj, pb = CD.S.items.filter(i => i.type === 'pickleball').length;
   if (!pb) { $('#cd-nets').innerHTML = `<p class="cd-hint">Add pickleball lines to pick your net.</p>`; return; }
-  $('#cd-nets').innerHTML = `<div class="cd-netopts" data-pkey="net">${Object.entries(P.pbNets).map(([k, o]) => `<button type="button" data-v="${k}" aria-pressed="${p.net === k}"><b>${o.name}</b><span>${o.note}</span><em>${rng(o.price)}</em></button>`).join('')}</div><small class="cd-note">${pb > 1 ? `Applies to all ${pb} pickleball courts. ` : ''}Tap a court to turn its net off.</small>`;
+  $('#cd-nets').innerHTML = `<div class="cd-netopts" data-pkey="net">${Object.entries(P.pbNets).map(([k, o]) => `<button type="button" data-v="${k}" aria-pressed="${p.net === k}"><b>${o.name}</b><span>${o.note}</span><em>${rng(o.price)}</em></button>`).join('')}</div><small class="cd-note">${pb > 1 ? `Applies to all ${pb} pickleball courts. ` : ''}Tap a net on the court to delete it; "+ Net" adds one back.</small>`;
 }
 let open = false;
 function update() { projPanel(); netsPanel(); estBox(); if (open) toggle(true); if (window.CDB) window.CDB.update(); }
 function toggle(v) { open = v; const b = $('#cd-est .cd-est-tog'), body = $('#cd-est .cd-est-body'); body.hidden = !v; b.setAttribute('aria-expanded', v); b.textContent = v ? 'Hide the breakdown' : 'See the breakdown'; }
+$('#cd-est').addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.have; if (!k) return;
+  const p = CD.S.proj; p.have = Object.assign({}, p.have, { [k]: e.target.checked }); if (!e.target.checked) delete p.have[k];
+  CD.render(); CD.commit();
+});
 $('#cd-est').addEventListener('click', e => {
   if (e.target.closest('.cd-est-tog')) return toggle(!open);
   const c = e.target.closest('[data-go]'); if (!c) return;
@@ -131,7 +137,7 @@ function projectLines() {
 }
 function priceLines() {
   const lines = breakdown(), [lo, hi] = total(lines);
-  return [`Planning range: ${money(lo)} - ${money(hi)}`, ...lines.map(x => `  ${x.label}: ${x.r ? rng(x.r).replace('–', ' - ') : 'at site visit'}${x.detail ? ` (${x.detail})` : ''}`)];
+  return [`Planning range: ${money(lo)} - ${money(hi)}`, ...lines.map(x => `  ${x.label}: ${x.have ? 'customer already has this (not in the range)' : x.r ? rng(x.r).replace('–', ' - ') : 'at site visit'}${x.detail ? ` (${x.detail})` : ''}`)];
 }
 window.CDE = { update, thickOf, breakdown, total, projectLines, priceLines, concreteRate, BASE };
 update();

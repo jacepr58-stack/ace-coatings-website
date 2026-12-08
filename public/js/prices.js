@@ -23,7 +23,7 @@ window.ACE_PRICES = {
   pbNets: {
     inground: { name: 'In-ground posts and net', note: 'Dominator posts set in the slab. Our standard.', price: [750, 750] },
     pro: { name: 'Dominator Pro portable', note: 'Portable net on wheels you can roll off the court.', price: [1199, 1199] },
-    promax: { name: 'Dominator Pro Max portable', note: 'Dominator's top rolling portable net, built heavier than the Pro.', price: [1999, 1999] },
+    promax: { name: 'Dominator Pro Max portable', note: 'The top Dominator rolling portable net, built heavier than the Pro.', price: [1999, 1999] },
   },
   light: { 1: [1700, 1700], 2: [1900, 1900], 3: [2100, 2100] }, // per pole: single, double, triple
   fence: [56, 62],           // per linear foot, depends on height

@@ -173,3 +173,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 .cd-chg:hover{background:rgba(255,255,255,.12)}
 @keyframes cdflash{0%{box-shadow:0 0 0 4px #FFD866}100%{box-shadow:0 0 0 0 rgba(255,216,102,0)}}
 .cd-flash{animation:cdflash 1.4s ease-out}
+.cd-have{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:.78rem;color:#c9d6ea;cursor:pointer;font-weight:600}
+.cd-have input{width:15px;height:15px;accent-color:#FFD866;margin:0}
+.cd-est-list li.have>span:first-child{color:#9fb6d8}
+.cd-est-list li.have b{color:#9fb6d8;font-weight:700}
