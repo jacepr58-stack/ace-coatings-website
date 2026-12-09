@@ -185,8 +185,8 @@ async function refreshTex() {
   if (key === texKey) return; texKey = key;
   try {
     const logos = CD.S.items.some(i => i.type === 'logo');
-    const [a, b, c, d] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(10, false, true), logos ? CD.flatTexture(10, false, false, '.cd-logos') : null, CD.flatTexture(10, false, false, '.cd-lines')]);
-    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b, logo: c, lines: d }; texN++;
+    const [a, b, c] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(16, false, true), logos ? CD.flatTexture(16) : null]);
+    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b, logo: c }; texN++;
   } catch (e) { tex = { color: '', full: '' }; texC = {}; }
   draw();
 }

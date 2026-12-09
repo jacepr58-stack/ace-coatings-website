@@ -84,7 +84,7 @@ function build(st) {
   const yb = -D + base, yv = yb + vap;
   const grassT = grassTex(edge / 6), soil = noiseTex('#7a583a', [['#5e4128', 3], ['#94704c', 2]], 900, 1), soilDark = noiseTex('#5d4129', [['#46301d', 3], ['#6d4d31', 2]], 900, 1);
   const grassM = M({ map: grassT }), soilM = M({ map: soil, color: 0xffffff });
-  const add = (g, k) => { (groups[k] = groups[k] || new THREE.Group()).add(g); if (g.userData.only) groups[k].userData.only = true; if (g.userData.until) groups[k].userData.until = g.userData.until; };
+  const add = (g, k) => { (groups[k] = groups[k] || new THREE.Group()).add(g); if (g.userData.only) groups[k].userData.only = true; if (g.userData.fade) groups[k].userData.fade = g; if (g.userData.until) groups[k].userData.until = g.userData.until; };
   const mesh = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; return m; };
   const slab = (h, mat, y) => mesh(new THREE.BoxGeometry(L, h, W), mat, 0, y + h / 2, 0);
 
@@ -185,9 +185,9 @@ function build(st) {
   const side = M({ color: new THREE.Color(CD.S.slab.color) });
   const colorTop = M({ map: tex.color ? texOf(tex.color) : null, color: tex.color ? 0xffffff : new THREE.Color(CD.S.slab.color), roughness: .85 });
   add(mesh(new THREE.BoxGeometry(L, coat, W), [side, side, colorTop, side, side, side], 0, y + coat / 2, 0), 'color');
-  const linesTop = M({ map: tex.lines ? texOf(tex.lines) : null, transparent: true, roughness: .85, depthWrite: false }); // just the painted lines
-  const lp = mesh(new THREE.PlaneGeometry(L, W), linesTop, 0, y + coat + .01, 0, false); lp.rotation.x = -Math.PI / 2; add(lp, 'lines');
-  if (tex.logo) { const lg = mesh(new THREE.PlaneGeometry(L, W), M({ map: texOf(tex.logo), transparent: true, roughness: .85, depthWrite: false }), 0, y + coat + .02, 0, false); lg.rotation.x = -Math.PI / 2; add(lg, 'logo'); }
+  const linesTop = M({ map: tex.full ? texOf(tex.full) : null, transparent: true, roughness: .85, depthWrite: false }); // the painted court with lines: it fades in place, so only the lines appear to go down
+  const lp = mesh(new THREE.PlaneGeometry(L, W), linesTop, 0, y + coat + .03, 0, false); lp.rotation.x = -Math.PI / 2; lp.userData.fade = true; add(lp, 'lines');
+  if (tex.logo) { const lg = mesh(new THREE.PlaneGeometry(L, W), M({ map: texOf(tex.logo), transparent: true, roughness: .85, depthWrite: false }), 0, y + coat + .06, 0, false); lg.rotation.x = -Math.PI / 2; lg.userData.fade = true; add(lg, 'logo'); }
 
   // ---- moving parts for each step ----
   const k = Math.max(1.6, mx / 32), km = Math.max(1.3, mx / 46), band = Math.max(3, W / 6);
@@ -274,6 +274,7 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 /* ---------- stepping ---------- */
 function drop(g) {
   g.visible = true;
+  if (g.userData.fade) { const m = g.userData.fade.material; m.opacity = 0; anims.push({ t0: performance.now(), dur: 1600, step: e => { m.opacity = e; } }); return; } // paint appears where it is
   if (g.userData.grow) { const m = g.children[0], h = m.geometry.parameters.height; anims.push({ t0: performance.now(), dur: 1400, step: e => { m.scale.y = Math.max(.01, e); m.position.y = h * e / 2; } }); return; }
   const y0 = g.userData.base, lift = 6;
   anims.push({ t0: performance.now(), dur: 900, step: e => { g.position.y = y0 + lift * (1 - e); } });
@@ -292,7 +293,7 @@ function show(st) {
     }
     if (i === undefined) { g.visible = false; continue; }
     const on = g.userData.only ? cur === i : g.userData.until ? cur >= i && cur <= at[g.userData.until] : cur >= i;
-    if (on && !g.visible) { if (cur === i && prev !== -1) drop(g); else { g.visible = true; g.position.y = g.userData.base; if (g.userData.grow) { g.children[0].scale.y = 1; g.children[0].position.y = g.children[0].geometry.parameters.height / 2; } } }
+    if (on && !g.visible) { if (cur === i && prev !== -1) drop(g); else { g.visible = true; if (g.userData.fade) g.userData.fade.material.opacity = 1; g.position.y = g.userData.base; if (g.userData.grow) { g.children[0].scale.y = 1; g.children[0].position.y = g.children[0].geometry.parameters.height / 2; } } }
     if (!on) g.visible = false;
   }
   if (roller) roller.visible = cur === at.compact;
