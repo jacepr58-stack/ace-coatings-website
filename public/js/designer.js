@@ -34,11 +34,12 @@ const SPREAD = { 1: [0], 2: [-30, 30], 3: [-50, 0, 50] };
 const M = 12; // margin around slab shown in the view (ft)
 
 /* ---------- state ---------- */
-let S, sel = null, uid = 1, PPF = 10;
+let S, sel = null, selNet = false, uid = 1, PPF = 10; // selNet: the selected court's net is selected, not the court
 const hist = [], fut = [];
 const logoCache = {}; // id -> {src, out}
 
-function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false }; }
+const PROJ = () => ({ kind: 'build', base: 'pt', thick: 4, surface: 'acrylic', net: 'inground' }); // build/price choices (estimate.js)
+function blank(L = 60, W = 30) { return { v: 1, slab: { l: L, w: W, color: '#1F5A3E' }, items: [], night: false, proj: PROJ() }; }
 const PRESETS = {
   pickle: ['Pickleball', 64, 34, s => { add('pickleball', { x: 32, y: 17 }, s) }],
   pickle2: ['Two pickleball', 60, 60, s => { add('pickleball', { x: 30, y: 15 }, s); add('pickleball', { x: 30, y: 45 }, s) }],
@@ -268,6 +269,7 @@ function logoSVG(it) {
 }
 
 function render(keepPanel) {
+  if (selNet) { const c = S.items.find(i => i.id === sel); if (!c || !c.net) selNet = false; }
   const { l, w, color } = S.slab;
   const svg = $('#cd-svg');
   const VB = [-M, -M, l + 2 * M, w + 2 * M];
@@ -292,7 +294,7 @@ function render(keepPanel) {
   <g clip-path="url(#slabClip)">
     ${courts.map(fillSVG).join('')}
     ${by('logo').map(logoSVG).join('')}
-    ${courts.map(linesSVG).join('')}
+    <g class="cd-lines">${courts.map(linesSVG).join('')}</g>
   </g>
   <g class="x3d">${courts.map(netSVG).join('')}
   ${by('fence').map(fenceSVG).join('')}
@@ -313,11 +315,15 @@ function render(keepPanel) {
   s += `<g class="cd-hits">`;
   const mh = 34 / PPF; // keep small things easy to grab with a finger
   s += hits.map(({ i, b }) => { const ew = Math.max(0, mh - b[2]) / 2, eh = Math.max(0, mh - b[3]) / 2; return `<g transform="${xf(i)}"><rect class="hit" data-id="${i.id}" x="${b[0] - ew}" y="${b[1] - eh}" width="${b[2] + 2 * ew}" height="${b[3] + 2 * eh}" fill="transparent"/></g>`; }).join('');
+  s += courts.filter(c => c.net && (c.type === 'pickleball' || c.type === 'tennis')).map(c => { const p = c.type === 'tennis' ? 21 : 11, nw = Math.max(1.6, mh); return `<g transform="${xf(c)}"><rect class="hit" data-id="${c.id}" data-h="net" x="${-nw / 2}" y="${-p - .6}" width="${nw}" height="${2 * p + 1.2}" fill="transparent"/></g>`; }).join('');
   s += by('fence').map(f => `<g transform="${xf(f)}"><rect class="hit" data-id="${f.id}" x="0" y="${-mh / 2}" width="${fenceLen(f)}" height="${mh}" fill="transparent"/>${f.gates.map((g, k) => `<rect class="hit" data-id="${f.id}" data-h="gate" data-g="${k}" x="${g.t}" y="${-mh / 1.6}" width="${g.w}" height="${mh * 1.25}" fill="transparent"/>`).join('')}</g>`).join('');
   const it = items.find(i => i.id === sel);
   if (it) {
     const hs = 10 / PPF;
-    if (it.type === 'fence') {
+    if (selNet) {
+      const p = it.type === 'tennis' ? 21 : 11;
+      s += `<g transform="${xf(it)}" class="cd-sel"><rect x="-.8" y="${-p - .6}" width="1.6" height="${2 * p + 1.2}"/></g>`;
+    } else if (it.type === 'fence') {
       s += `<g transform="${xf(it)}" class="cd-sel"><rect x="-.5" y="-.9" width="${fenceLen(it) + 1}" height="1.8"/></g>`;
       s += `<circle class="hit cd-handle" data-id="${it.id}" data-h="p1" cx="${it.x}" cy="${it.y}" r="${hs}"/><circle class="hit cd-handle" data-id="${it.id}" data-h="p2" cx="${it.x2}" cy="${it.y2}" r="${hs}"/>`;
     } else {
@@ -336,9 +342,11 @@ function render(keepPanel) {
   $('#cd-colors').classList.toggle('warn', nc > 2);
   const cur = S.items.find(i => i.id === sel), tb = $('#cd-ontool');
   tb.hidden = !cur;
-  if (cur) { const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
-    $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft']]) : ''; }
+  if (cur && selNet) { tb.querySelector('.cd-ontool-name').textContent = 'Net'; tb.querySelectorAll('[data-c],[data-act=rot]').forEach(b => b.hidden = true); $('#cd-onopts').innerHTML = ''; }
+  else if (cur) { tb.querySelectorAll('[data-c=xy]').forEach(b => b.hidden = false); const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('[data-act=rot]').hidden = !['basket', 'pickleball', 'tennis', 'foursquare', 'hopscotch', 'shuffle'].includes(cur.type); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
+    $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]) : ''; }
   if (!keepPanel) { panel(); syncColors(); } list(); save();
+  if (window.CDE) window.CDE.update();
   if (window.CD3 && window.CD3.active) window.CD3.update();
 }
 
@@ -354,6 +362,7 @@ const NAMES = { pickleball: 'Pickleball court', tennis: 'Tennis court', basket: 
 function panel() {
   const box = $('#cd-insp'), it = S.items.find(i => i.id === sel);
   if (!it) { box.innerHTML = `<p class="cd-hint">Tap anything on the court to change it. Drag to move it.</p>`; return; }
+  if (selNet) { box.innerHTML = `<div class="cd-insp-head"><b>Net</b><span><button type="button" class="cd-mini warn" data-act="del">Delete</button></span></div><p class="cd-hint">Pick the kind of net in "5. Nets". Deleting takes the net off this court; "+ Net" puts it back.</p>`; return; }
   let h = `<div class="cd-insp-head"><b>${NAMES[it.type]}</b><span><button type="button" class="cd-mini" data-act="dup" title="Duplicate">Duplicate</button><button type="button" class="cd-mini warn" data-act="del" title="Delete">Delete</button></span></div>`;
   if (it.type === 'pickleball') {
     h += row('Paint', seg('fill', it.fill, [[true, 'Paint court colors'], [false, 'Lines only']]));
@@ -386,7 +395,7 @@ function panel() {
     const P = LIGHT[it.power];
     h += `<p class="cd-hint"><b>This pole lights about ${(P.sqft * it.heads).toLocaleString()} sq ft</b> (${it.heads} x ${P.sqft.toLocaleString()} sq ft). 16 ft Dominator pole. ${it.power === 'solar' ? 'Each solar light covers about 40 x 50 ft. Solar comes in single or double.' : 'Each 150W light reaches about 30 ft.'} Lights aim straight into the court from the closest edge. Tap "Turn lights on" to see coverage.</p>`;
   } else if (it.type === 'fence') {
-    h += row('Height', seg('h', it.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft']]));
+    h += row('Height', seg('h', it.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]));
     h += row('Color', seg('color', it.color, Object.entries(FENCE_COLORS).map(([k, v]) => [k, v[0]])));
     h += row('Length', `<label class="cd-num"><input type="number" min="2" max="300" step=".5" data-key="flen" value="${Math.round(fenceLen(it) * 2) / 2}"> ft</label>`);
     h += row('Gates', (it.gates.length ? `<ul class="cd-gates">${it.gates.map((g, k) => `<li>${g.w > 6 ? 'Double drive gate' : 'Walk gate'} (${g.w} ft) <button type="button" class="cd-mini warn" data-act="gdel" data-g="${k}">Remove</button></li>`).join('')}</ul>` : '') + `<div class="cd-btns"><button type="button" class="cd-mini" data-act="gate4">+ Walk gate (4 ft)</button><button type="button" class="cd-mini" data-act="gate10">+ Double gate (10 ft)</button></div><small class="cd-note">Drag a gate to slide it along the fence. Drag the round ends to stretch or angle the fence.</small>`);
@@ -427,9 +436,22 @@ function setProp(it, key, v) {
   it[key] = v;
 }
 function act(it, a, g) {
+  if (a === 'del' && selNet) { it.net = false; selNet = false; return; }
   if (a === 'del') { S.items = S.items.filter(i => i !== it); sel = null; }
   if (a === 'dup') { const c = JSON.parse(JSON.stringify(it)); c.id = nid(); c.x += 3; c.y += 3; if (c.type === 'fence') { c.x2 += 3; c.y2 += 3; } if (c.type === 'logo') logoCache[c.id] = logoCache[it.id]; S.items.push(c); sel = c.id; }
-  if (a === 'rot') it.rot = ((it.rot || 0) + 90) % 360;
+  if (a === 'rot') {
+    it.rot = ((it.rot || 0) + 90) % 360;
+    if (it.type === 'basket') { // move the baseline to the slab edge it now faces, and bring its hoops along
+      const { l, w } = S.slab, ox = it.x, oy = it.y, [ux, uy] = dir(it.rot - 90), oLen = it.len;
+      const pos = { 0: [0, w / 2], 90: [l / 2, 0], 180: [l, w / 2], 270: [l / 2, w] }[it.rot];
+      if (it.ext === 'full') it.len = clamp(Math.round(it.rot % 180 ? w : l), 40, 94);
+      const ends = [[ox, oy], ...(it.ext === 'full' ? [[ox + ux * oLen, oy + uy * oLen]] : [])];
+      it.x = pos[0]; it.y = pos[1];
+      if (it.ext === 'full') { if (it.rot === 0) it.x = (l - it.len) / 2; if (it.rot === 180) it.x = (l + it.len) / 2; if (it.rot === 90) it.y = (w - it.len) / 2; if (it.rot === 270) it.y = (w + it.len) / 2; }
+      const [vx, vy] = dir(it.rot), newEnds = [[it.x, it.y], [it.x + vx * it.len, it.y + vy * it.len]];
+      ends.forEach(([ex, ey], k) => { const h = S.items.find(q => q.type === 'hoop' && Math.hypot(q.x - ex, q.y - ey) < 6); if (h) { h.x = newEnds[k][0]; h.y = newEnds[k][1]; } });
+    }
+  }
   if (a === 'hoopHere') { add('hoop', { x: it.x, y: it.y }); }
   if (a === 'gate4' || a === 'gate10') {
     const w = a === 'gate4' ? 4 : 10, L = fenceLen(it);
@@ -460,7 +482,7 @@ function renderLight() { // re-render but keep the panel (so a slider stays grab
   const it = S.items.find(i => i.id === sel), n = $('#cd-insp .cd-note');
   if (it && it.type === 'logo' && n) n.textContent = `${ftin(it.w)} wide`;
 }
-$('#cd-list').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { sel = b.dataset.sel; render(); } });
+$('#cd-list').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { sel = b.dataset.sel; selNet = false; render(); } });
 
 function centerItem(it, how) {
   const { l, w } = S.slab;
@@ -527,7 +549,7 @@ $('#cd-presets').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   if (S.items.length && !confirmSoft(b)) return;
   const [, L, W, fn] = PRESETS[b.dataset.p];
-  const keepColor = S.slab.color; S = blank(L, W); S.slab.color = keepColor; fn(S); sel = null; syncSlab(); render(); commit();
+  const keepColor = S.slab.color, keepProj = S.proj; S = blank(L, W); S.slab.color = keepColor; S.proj = keepProj; fn(S); sel = null; syncSlab(); render(); commit();
 });
 function confirmSoft(b) { // two-tap confirm instead of a browser dialog
   if (b.dataset.armed) return true;
@@ -559,10 +581,17 @@ $('.cd-panel').addEventListener('click', e => {
       break;
     }
     case 'logo': $('#cd-logofile').click(); return;
+    case 'net': {
+      const courts = S.items.filter(i => i.type === 'pickleball' || i.type === 'tennis');
+      if (!courts.length) { toast('Add pickleball or tennis lines first.'); return; }
+      it = courts.find(i => !i.net);
+      if (!it) { toast('Every court already has a net.'); return; }
+      it.net = true; sel = it.id; selNet = true; render(); commit(); return;
+    }
     case 'foursquare': case 'hopscotch': it = add(b.dataset.add, { x: l / 2, y: w / 2 }); break;
     case 'shuffle': it = add('shuffle', { x: l / 2, y: w / 2, rot: l >= w ? 0 : 90 }); break;
   }
-  sel = it.id; render(); commit();
+  sel = it.id; selNet = false; render(); commit();
   if (matchMedia('(max-width: 900px)').matches) $('#cd-stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
@@ -578,7 +607,7 @@ $('#cd-logofile').addEventListener('change', async e => {
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   const it = add('logo', { x: S.slab.l / 2, y: S.slab.w / 2, w: Math.round(Math.min(S.slab.l, S.slab.w) * .4), ar: c.width / c.height, erase: false });
   logoCache[it.id] = { src: c.toDataURL('image/png') };
-  sel = it.id; render(); commit();
+  sel = it.id; selNet = false; render(); commit();
 });
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 async function processLogo(it) {
@@ -615,10 +644,12 @@ let drag = null;
 function pt(e) { const m = svg.getScreenCTM().inverse(); const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; }
 svg.addEventListener('pointerdown', e => {
   const t = e.target.closest('.hit');
-  if (!t) { if (sel) { sel = null; render(); } return; }
+  if (!t) { if (sel) { sel = null; selNet = false; render(); } return; }
   e.preventDefault();
   const it = S.items.find(i => i.id === t.dataset.id); if (!it) return;
-  if (sel !== it.id) { sel = it.id; render(); }
+  const wasNet = selNet; selNet = t.dataset.h === 'net';
+  if (selNet) { sel = it.id; render(); return; }
+  if (sel !== it.id || wasNet) { sel = it.id; render(); }
   drag = { it, h: t.dataset.h || 'move', g: +t.dataset.g, p0: pt(e), o: JSON.parse(JSON.stringify(it)), moved: false };
   svg.setPointerCapture(e.pointerId);
 });
@@ -690,7 +721,7 @@ function undo() { if (!hist.length) return; fut.push(snap); snap = hist.pop(); S
 function redo() { if (!fut.length) return; hist.push(snap); snap = fut.pop(); S = JSON.parse(snap); sel = null; syncSlab(); render(); }
 $('#cd-undo').onclick = undo;
 $('#cd-night').onclick = () => { S.night = !S.night; render(); };
-$('#cd-reset').onclick = e => { if (!confirmSoft(e.currentTarget)) return; S = blank(); sel = null; syncSlab(); render(); commit(); };
+$('#cd-reset').onclick = e => { if (!confirmSoft(e.currentTarget)) return; const kp = S.proj; S = blank(); S.proj = kp; sel = null; syncSlab(); render(); commit(); };
 function save() {
   try { localStorage.setItem('ace-court-design', JSON.stringify(S)); } catch (e) { }
   try { const L = {}; for (const i of S.items) if (i.type === 'logo' && logoCache[i.id]) L[i.id] = logoCache[i.id].src; localStorage.setItem('ace-court-logos', JSON.stringify(L)); } catch (e) { }
@@ -726,6 +757,7 @@ function summary() {
     out.push('Chain link fence: ' + Object.entries(by).map(([k, v]) => `${Math.round(v)} ft of ${k}`).join(', ') + (gw ? `, ${gw} walk gate${gw > 1 ? 's' : ''}` : '') + (gd ? `, ${gd} double gate${gd > 1 ? 's' : ''}` : ''));
   }
   const logos = it.filter(i => i.type === 'logo').length; if (logos) out.push(`Custom logo: ${logos}`);
+  if (window.CDE) out.unshift(...window.CDE.projectLines()), out.push('', ...window.CDE.priceLines());
   return out.join('\n');
 }
 async function pngData(width = 1600) {
@@ -787,16 +819,16 @@ function boot() {
     S = loaded; S.items = S.items.filter(i => NAMES[i.type] && (i.type !== 'logo' || logoCache[i.id]));
     for (const i of S.items) { const n = +String(i.id).slice(1); if (n >= uid) uid = n + 1; }
   } else { S = blank(); PRESETS.combo[3](S); }
-  S.night = false;
+  S.night = false; S.proj = Object.assign(PROJ(), S.proj || {}); for (const k of ['turf', 'walk', 'bench', 'drain']) delete S.proj[k];
   for (const i of S.items) { if (i.type === 'basket') i.arc = 'hs'; if (i.type === 'fence' && !FENCE_COLORS[i.color]) i.color = 'black'; if (i.type === 'basket' && !BB_LINES.some(o => o[0] === i.line)) i.line = '#FFFFFF'; }
   Promise.all(S.items.filter(i => i.type === 'logo' && i.erase).map(processLogo)).then(() => render());
   syncSlab(); render(); snap = JSON.stringify(S);
 }
 // hooks for the 3D view (designer3d.js)
-async function flatTexture(ppf = 24) { // the slab paint only, as a canvas
+async function flatTexture(ppf = 24, noLines = false) { // the slab paint only, as a canvas
   const { l, w } = S.slab;
   const clone = svg.cloneNode(true); clone.setAttribute('xmlns', NS);
-  clone.querySelectorAll('.cd-hits,.x3d,.cd-dim').forEach(n => n.remove());
+  clone.querySelectorAll('.cd-hits,.x3d,.cd-dim' + (noLines ? ',.cd-lines' : '')).forEach(n => n.remove());
   const k = Math.min(ppf, 4096 / Math.max(l, w));
   clone.setAttribute('viewBox', `0 0 ${l} ${w}`); clone.setAttribute('width', Math.round(l * k)); clone.setAttribute('height', Math.round(w * k));
   const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone)));
@@ -804,7 +836,7 @@ async function flatTexture(ppf = 24) { // the slab paint only, as a canvas
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS };
+window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), select: id => { sel = id; selNet = false; render(); }, toast: m => toast(m) };
 let view3d = false;
 $('#cd-3d').onclick = async () => {
   view3d = !view3d; const b = $('#cd-3d');
