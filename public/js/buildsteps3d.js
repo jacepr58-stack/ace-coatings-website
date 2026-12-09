@@ -140,6 +140,12 @@ function build(st) {
       for (let i = 1; i < nx; i++) cuts.add(mesh(new THREE.BoxGeometry(.14, .03, W), cmat, -L / 2 + L * i / nx, .015, 0, false));
       for (let j = 1; j < nz; j++) cuts.add(mesh(new THREE.BoxGeometry(L, .03, .14), cmat, 0, .015, -W / 2 + W * j / nz, false));
       add(cuts, 'cuts');
+      // crack fill: the same joints, filled flush with a lighter sealant
+      const fillM = M({ color: 0x8a847a, roughness: .6 }), fills = new THREE.Group(), joints = [];
+      for (let i = 1; i < nx; i++) joints.push([-L / 2 + L * i / nx, -W / 2, -L / 2 + L * i / nx, W / 2]);
+      for (let j = 1; j < nz; j++) joints.push([-L / 2, -W / 2 + W * j / nz, L / 2, -W / 2 + W * j / nz]);
+      for (const [x1, z1, x2, z2] of joints) fills.add(mesh(new THREE.BoxGeometry(Math.max(.5, x2 - x1), .045, Math.max(.5, z2 - z1)), fillM, (x1 + x2) / 2, .022, (z1 + z2) / 2, false));
+      add(fills, 'fill'); groups.fill.userData.joints = joints; groups.fill.userData.fillM = fillM;
     } else {
       const jacks = new THREE.Group(), jm = M({ color: 0xc8102e, metalness: .3 }), sp = mx / 11, s = Math.max(.35, mx * .008);
       for (let x = -L / 2 + sp / 2; x < L / 2; x += sp) { const c = mesh(new THREE.ConeGeometry(s, s * 2.4, 10), jm, x, s * 1.1, W / 2 + s * 1.6); c.rotation.x = Math.PI / 2; jacks.add(c); }
@@ -221,6 +227,20 @@ function build(st) {
     // finishing the new slab before any coating
     sweeper('wash', { L, W, y: 0, band, tool: wand(0xf2f8ff), trailM: wetM(0x9d9a93), toolScale: k });
     sweeper('primer', { L, W, y: 0, band, tool: wand(0xbfe3ff), trailM: primerM(), toolScale: k, hides: groups.primer });
+    if (groups.fill) { // crack fill: a caulk gun runs each saw cut joint in turn
+      const { joints, fillM } = groups.fill.userData, cg = new THREE.Group(), gun = caulkGun(); gun.scale.setScalar(k); cg.add(gun);
+      const strips = joints.map(([x1, z1, x2, z2]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .045, 1), fillM); m.position.y = .022; cg.add(m); return { m, x1, z1, x2, z2 }; });
+      const per = 1.6, total = strips.length * per;
+      actor('fill', cg, t => {
+        const tt = t % (total + 1.5);
+        strips.forEach((s, i) => {
+          const f = Math.max(0, Math.min(1, (tt - i * per) / per)), dx = s.x2 - s.x1, dz = s.z2 - s.z1;
+          s.m.visible = f > 0; s.m.scale.set(Math.max(.5, dx * f), 1, Math.max(.5, dz * f)); s.m.position.x = s.x1 + dx * f / 2; s.m.position.z = s.z1 + dz * f / 2;
+          if (f > 0 && f < 1) { gun.visible = true; gun.position.set(s.x1 + dx * f, 0, s.z1 + dz * f); gun.rotation.y = dx ? Math.PI : -Math.PI / 2; }
+        });
+        if (tt >= total) gun.visible = false;
+      }, groups.fill);
+    }
   }
   if (p.kind === 'coat') {
     sweeper('wash', { L, W, y: coat, band, tool: wand(0xf2f8ff), trailM: wetM(SLAB.wet), toolScale: k });
@@ -331,6 +351,13 @@ function broom() {
   const b = new THREE.Group(), h = cyl(.07, 5.5, M({ color: 0x8a6a45 })); h.position.set(-1.9, 2.3, 0); h.rotation.z = .9; b.add(h);
   b.add(bx(.5, .35, 3, M({ color: 0x6b4b2a }), 0, .55, 0)); b.add(bx(.4, .4, 2.9, M({ color: 0x1d1f22, roughness: 1 }), 0, .2, 0));
   return b;
+}
+function caulkGun() { // tube on a frame, nozzle down at the joint
+  const g = new THREE.Group(), tube = cyl(.22, 1.6, M({ color: 0xe9e6df })); tube.rotation.z = .9; tube.position.set(-.75, 1, 0); g.add(tube);
+  const fr = bx(1.9, .08, .08, steelM(), -.8, 1.25, 0); fr.rotation.z = .9; g.add(fr);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.12, .5, 8), M({ color: 0xe9e6df })); tip.rotation.z = Math.PI + .9; tip.position.set(-.05, .25, 0); g.add(tip);
+  const h = bx(.12, .7, .25, M({ color: 0x1d1f22 }), -1.4, 1.55, 0); g.add(h);
+  return g;
 }
 function plasticRoll(len) { // a roll of vapor barrier, axis across the strip
   const r = new THREE.Group(), c = cyl(.9, len, M({ color: 0xcfe2f7, roughness: .25, metalness: .1 })); c.rotation.x = Math.PI / 2; c.position.y = .9; r.add(c); r.userData.spin = c; return r;

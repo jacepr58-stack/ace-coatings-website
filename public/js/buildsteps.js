@@ -61,6 +61,7 @@ function steps(p) {
     rebar ? ['cuts', 'Saw cuts', 'Concrete always cracks a little as it shrinks. Saw cuts tell it where to crack, in straight lines, instead of random ones across your court.']
       : ['stress', 'Stressing the cables', 'Once the concrete is strong enough, the cables are pulled tight. That squeezes the whole slab together, so it needs no saw cuts and fights cracking for years.'],
     ['wash', 'Pressure wash', 'Once the slab has cured, we pressure wash the entire court to take off curing compound, dust and dirt.'],
+    ...(rebar ? [['fill', 'Crack fill', 'We fill every saw cut joint with crack filler, so the joints stay sealed and do not telegraph through the coating.']] : []),
     ['primer', 'Adhesion promoter', 'A coat of adhesion promoter goes down first, so every layer after it bonds tight to the new slab.'],
     ['resurfacer', 'Acrylic resurfacer', 'A sand-filled acrylic layer fills the pores and gives the color coats an even base.'],
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
