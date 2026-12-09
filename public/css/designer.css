@@ -188,3 +188,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 @keyframes cdbPop{0%{opacity:0;transform:translateY(-10px) scale(.9)}100%{opacity:1;transform:none}}
 @media (max-width:600px){.cdb-tag{top:14px;left:14px;padding:6px 12px}.cdb-tag b{font-size:1.05rem}}
 @media (prefers-reduced-motion:reduce){.cdb-tag.pop{animation:none;opacity:1}}
+
+#cd-svg .cd-rot{cursor:grab}
+#cd-svg .cd-rotstem{stroke:var(--blue);stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+#cd-svg .cd-rotico{fill:none;stroke:var(--blue);stroke-width:1.5px;vector-effect:non-scaling-stroke;pointer-events:none}

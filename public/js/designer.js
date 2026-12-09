@@ -329,7 +329,10 @@ function render(keepPanel) {
     } else {
       const b = bbox(it);
       s += `<g transform="${xf(it)}" class="cd-sel"><rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/></g>`;
-      if (it.type === 'logo') s += `<g transform="${xf(it)}"><circle class="hit cd-handle" data-id="${it.id}" data-h="size" cx="${b[0] + b[2]}" cy="${b[1] + b[3]}" r="${hs}"/></g>`;
+      if (it.type === 'logo') { // corner: resize; knob on a stem above the top edge: spin it any direction
+        const ry = b[1] - Math.max(2, hs * 5);
+        s += `<g transform="${xf(it)}"><circle class="hit cd-handle" data-id="${it.id}" data-h="size" cx="${b[0] + b[2]}" cy="${b[1] + b[3]}" r="${hs}"/><line class="cd-rotstem" x1="0" y1="${b[1]}" x2="0" y2="${ry}"/><circle class="hit cd-handle cd-rot" data-id="${it.id}" data-h="spin" cx="0" cy="${ry}" r="${hs * 1.15}"><title>Drag to rotate</title></circle><path class="cd-rotico" d="M${-hs * .5} ${ry - hs * .15}a${hs * .5} ${hs * .5} 0 1 1 ${hs * .15} ${hs * .55}" /></g>`;
+      }
     }
   }
   s += `</g>`;
@@ -343,7 +346,7 @@ function render(keepPanel) {
   const cur = S.items.find(i => i.id === sel), tb = $('#cd-ontool');
   tb.hidden = !cur;
   if (cur && selNet) { tb.querySelector('.cd-ontool-name').textContent = 'Net'; tb.querySelectorAll('[data-c],[data-act=rot]').forEach(b => b.hidden = true); $('#cd-onopts').innerHTML = ''; }
-  else if (cur) { tb.querySelectorAll('[data-c=xy]').forEach(b => b.hidden = false); const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('[data-act=rot]').hidden = !['basket', 'pickleball', 'tennis', 'foursquare', 'hopscotch', 'shuffle'].includes(cur.type); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
+  else if (cur) { tb.querySelectorAll('[data-c=xy]').forEach(b => b.hidden = false); const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('[data-act=rot]').hidden = !['basket', 'pickleball', 'tennis', 'foursquare', 'hopscotch', 'shuffle', 'logo'].includes(cur.type); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
     $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]) + `<button type="button" data-act="gate4" title="4 ft walk gate, $600">+ Walk gate</button><button type="button" data-act="gate10" title="10 ft double drive gate, $600">+ Double gate</button>` : ''; }
   if (!keepPanel) { panel(); syncColors(); } list(); save();
   if (window.CDE) window.CDE.update();
@@ -441,6 +444,7 @@ function act(it, a, g) {
   if (a === 'dup') { const c = JSON.parse(JSON.stringify(it)); c.id = nid(); c.x += 3; c.y += 3; if (c.type === 'fence') { c.x2 += 3; c.y2 += 3; } if (c.type === 'logo') logoCache[c.id] = logoCache[it.id]; S.items.push(c); sel = c.id; }
   if (a === 'rot') {
     it.rot = ((it.rot || 0) + 90) % 360;
+    if (it.type === 'logo') it.rot = ((it.rot + 540) % 360) - 180; // logos keep -180..180 like the Turn slider
     if (it.type === 'basket') { // move the baseline to the slab edge it now faces, and bring its hoops along
       const { l, w } = S.slab, ox = it.x, oy = it.y, [ux, uy] = dir(it.rot - 90), oLen = it.len;
       const pos = { 0: [0, w / 2], 90: [l / 2, 0], 180: [l, w / 2], 270: [l / 2, w] }[it.rot];
@@ -698,6 +702,10 @@ svg.addEventListener('pointermove', e => {
       }
       g.t = clamp(r2(best.t - g.w / 2), 0, best.L - g.w);
     }
+  } else if (h === 'spin') { // angle from the logo's center to the pointer; snaps to every 15 degrees when close
+    let deg = Math.atan2(y - it.y, x - it.x) * 180 / Math.PI + 90;
+    const q = Math.round(deg / 15) * 15; if (Math.abs(deg - q) < 3) deg = q;
+    deg = Math.round(((deg + 540) % 360) - 180); it.rot = deg;
   } else if (h === 'size') {
     const a = -(it.rot || 0) * Math.PI / 180;
     const lx = (x - it.x) * Math.cos(a) - (y - it.y) * Math.sin(a);
