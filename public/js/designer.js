@@ -293,7 +293,7 @@ function render(keepPanel) {
   <rect x="0" y="0" width="${l}" height="${w}" fill="${color}"/>
   <g clip-path="url(#slabClip)">
     ${courts.map(fillSVG).join('')}
-    ${by('logo').map(logoSVG).join('')}
+    <g class="cd-logos">${by('logo').map(logoSVG).join('')}</g>
     <g class="cd-lines">${courts.map(linesSVG).join('')}</g>
   </g>
   <g class="x3d">${courts.map(netSVG).join('')}
@@ -825,10 +825,10 @@ function boot() {
   syncSlab(); render(); snap = JSON.stringify(S);
 }
 // hooks for the 3D view (designer3d.js)
-async function flatTexture(ppf = 24, noLines = false) { // the slab paint only, as a canvas
+async function flatTexture(ppf = 24, noLines = false, noLogo = false) { // the slab paint only, as a canvas
   const { l, w } = S.slab;
   const clone = svg.cloneNode(true); clone.setAttribute('xmlns', NS);
-  clone.querySelectorAll('.cd-hits,.x3d,.cd-dim' + (noLines ? ',.cd-lines' : '')).forEach(n => n.remove());
+  clone.querySelectorAll('.cd-hits,.x3d,.cd-dim' + (noLines ? ',.cd-lines' : '') + (noLogo ? ',.cd-logos' : '')).forEach(n => n.remove());
   const k = Math.min(ppf, 4096 / Math.max(l, w));
   clone.setAttribute('viewBox', `0 0 ${l} ${w}`); clone.setAttribute('width', Math.round(l * k)); clone.setAttribute('height', Math.round(w * k));
   const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone)));
