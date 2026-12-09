@@ -35,6 +35,7 @@ function steps(p) {
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.'],
+    ...logo(),
     ...equip(),
   ];
   if (p.kind === 'resurface') return [
@@ -45,6 +46,7 @@ function steps(p) {
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.'],
+    ...logo(),
     ...equip(),
   ];
   return [
@@ -62,8 +64,13 @@ function steps(p) {
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.' + (equip().length ? '' : ' Then it is game time.')],
+    ...logo(),
     ...equip(),
   ];
+}
+function logo() { // a logo goes on after the lines
+  const n = CD.S.items.filter(i => i.type === 'logo').length;
+  return n ? [['logo', n > 1 ? 'Your logos' : 'Your logo', `We paint your logo${n > 1 ? 's' : ''} on by hand, color by color, after the lines are down.`]] : [];
 }
 function equip() { // last step: whatever equipment they added in the designer
   const it = CD.S.items, n = t => it.some(i => i.type === t), nets = it.some(i => (i.type === 'pickleball' || i.type === 'tennis') && i.net);
@@ -173,8 +180,9 @@ async function refreshTex() {
   const key = JSON.stringify([CD.S.slab, CD.S.items.filter(i => i.type !== 'light' && i.type !== 'fence' && i.type !== 'hoop')]);
   if (key === texKey) return; texKey = key;
   try {
-    const [a, b] = await Promise.all([CD.flatTexture(8, true), CD.flatTexture(10)]);
-    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b }; texN++;
+    const logos = CD.S.items.some(i => i.type === 'logo');
+    const [a, b, c] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(10, false, true), logos ? CD.flatTexture(10) : null]);
+    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b, logo: c }; texN++;
   } catch (e) { tex = { color: '', full: '' }; texC = {}; }
   draw();
 }
