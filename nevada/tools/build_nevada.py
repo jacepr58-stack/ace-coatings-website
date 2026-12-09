@@ -36,7 +36,7 @@ INSTAGRAM = "https://www.instagram.com/ace_coatings_south_and_nevada"
 GOOGLE_CID = "11804449555680939122"  # Ace Coatings South Google Business Profile
 GOOGLE_RATING = "5.0"
 GOOGLE_COUNT = "17"
-PROJECTS = "100"
+PROJECTS = "300"  # Jace 2026-12-09: 300+ since they are part of ADG
 
 BANNED = re.compile(r"sports?[\s\-]+courts?", re.I)
 LEFTOVERS = re.compile(r"utah|spanish fork|385-269|3852690060|acecoatingsutah|lehi|84043|/locations/[\w-]*-ut\b|/blog/", re.I)
@@ -82,6 +82,10 @@ INDEX = [
     ("<b>4.9</b><span>Google rating</span>", f"<b>{GOOGLE_RATING}</b><span>Google rating</span>"),
     ('src="/img/ig-3-gray-on-gray.jpg" alt="Gray on gray backyard pickleball court"',
      'src="/img/nv-28.jpg" alt="Blue and light blue backyard pickleball court"'),
+    ('src="/img/dsc02132.jpg" alt="Crew working on a purple and gray court"',
+     'src="/img/nv-22.jpg" alt="Freshly resurfaced blue and gray court with a red kitchen"'),
+    ('src="/img/dsc02126.jpg" alt="Line striping machine on a purple court"',
+     'src="/img/nv-31.jpg" alt="Crisp white lines and a basketball arc on a blue court"'),
     ('src="/img/air-14.jpg" alt="Overhead view of a purple pickleball court with blue border"',
      'src="/img/nv-04.jpg" alt="Purple pickleball court with a blue border"'),
     ("keeps the court from heaving through Utah freeze and thaw.",
