@@ -5,7 +5,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 
 const CD = window.CD;
-let renderer, scene, camera, controls, box, world, raf = 0, visible = true, sig = '', groups = {}, anims = [], roller = null, cur = -1, keys = [];
+let renderer, scene, camera, controls, box, world, raf = 0, visible = true, sig = '', groups = {}, anims = [], roller = null, sweep = null, cur = -1, keys = [];
 const clock = new THREE.Clock();
 
 /* ---------- textures ---------- */
@@ -69,13 +69,14 @@ function loop() {
   const dt = Math.min(clock.getDelta(), .05), now = performance.now();
   anims = anims.filter(a => { const t = Math.min(1, (now - a.t0) / a.dur); a.step(1 - Math.pow(1 - t, 3)); return t < 1; });
   if (roller && roller.visible) { roller.userData.t += dt * .35; const u = roller.userData, p = (Math.sin(u.t) + 1) / 2; roller.position.x = -u.L / 2 + u.r + p * (u.L - 2 * u.r); roller.userData.drum.rotation.z = -roller.position.x / u.r; }
+  if (sweep && sweep.tool) moveSweep(dt);
   controls.update(); renderer.render(scene, camera);
 }
 
 /* ---------- the scene for one design ---------- */
 function build(st) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry && o.geometry.dispose(); o.material && [].concat(o.material).forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }); }
-  world = new THREE.Group(); scene.add(world); groups = {}; anims = []; roller = null; delete scene.userData.worn; delete scene.userData.floorM; delete scene.userData.baseM;
+  world = new THREE.Group(); scene.add(world); groups = {}; anims = []; roller = null; sweep = null; delete scene.userData.worn; delete scene.userData.floorM; delete scene.userData.baseM;
   const { L, W, p, tex } = st, mx = Math.max(L, W), build = p.kind === 'build';
   const D = Math.max(2.2, mx * .055), G = D * 2.2, edge = mx * 1.6;   // dig depth (exaggerated), ground thickness, yard size around the court
   const thick = window.CDE ? CDE.thickOf(p) : 5;
@@ -154,6 +155,7 @@ function build(st) {
       const wornM = M({ color: 0xc4c1b9, roughness: .95 }), crackM = M({ color: 0xc4c1b9 });
       worn.add(slab(coat, wornM, 0)); world.add(worn);
       scene.userData.worn = { wornM, crackM, worn, fresh };
+      sweep = makeSweep(L, W, coat, mesh);
     } else {
     const wornM = M({ map: tex.full ? texOf(tex.full) : null, color: 0xb8bdb5, transparent: true, opacity: .75 });
     worn.add(slab(coat, wornM, 0));
@@ -214,8 +216,10 @@ function show(st) {
   }
   if (roller) roller.visible = cur === at.compact;
   if (scene.userData.baseM) scene.userData.baseM.color.set(cur >= at.compact ? 0xd8d3ca : 0xffffff); // compacted base reads a touch darker and tighter
-  // new slab: wet after washing, lighter and matte after the etch
+    // new slab: wet after washing, lighter and matte after the etch
   if (scene.userData.worn && scene.userData.worn.fresh) { const w = scene.userData.worn; w.wornM.color.set(cur >= at.etch ? 0xdcd9d2 : cur >= at.wash ? 0xa9a59d : 0xc4c1b9); w.worn.visible = cur < at.resurfacer; }
+  if (sweep) setSweep(cur === at.wash ? 'wash' : cur === at.etch ? 'etch' : cur === at.primer ? 'primer' : null);
+  if (groups.primer && cur === at.primer) groups.primer.visible = false; // the wand lays it down instead
   else if (scene.userData.worn) { const w = scene.userData.worn; w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
 }
 function equipment(add, mesh, L, W, top) {
@@ -255,5 +259,53 @@ function equipment(add, mesh, L, W, top) {
     }
   }
   if (g.children.length) add(g, 'equip');
+}
+/* ---------- prep tools on a new slab: pressure wash wand, acid etch broom, adhesion promoter wand ---------- */
+const SLAB = { dry: 0xc4c1b9, wet: 0xa9a59d, etched: 0xdcd9d2 };
+function makeSweep(L, W, coat, mesh) {
+  const g = new THREE.Group(), steel = M({ color: 0x30343a, metalness: .5, roughness: .4 });
+  const stick = (len, r, m) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), m);
+  const wand = sprayCol => { // lance angled down to a nozzle, with a fan of spray under it
+    const w = new THREE.Group(), lance = stick(4.2, .06, steel); lance.position.set(-1.2, 3.3, 0); lance.rotation.z = .62; w.add(lance);
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(.6, .35, .2), M({ color: 0xF2C230 })); gun.position.set(-2.45, 5, 0); gun.rotation.z = .62; w.add(gun);
+    const spray = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.6, 20, 1, true), M({ color: sprayCol, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false, emissive: sprayCol, emissiveIntensity: .25 }));
+    spray.position.set(0, .8, 0); w.add(spray); w.userData.spray = spray; return w;
+  };
+  const broom = () => { // push broom: angled handle, wide head, stiff bristles
+    const b = new THREE.Group(), h = stick(5.5, .07, M({ color: 0x8a6a45 })); h.position.set(-1.9, 2.3, 0); h.rotation.z = .9; b.add(h);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(.5, .35, 3), M({ color: 0x6b4b2a })); hd.position.y = .55; b.add(hd);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, 2.9), M({ color: 0x1d1f22, roughness: 1 })); br.position.y = .2; b.add(br);
+    return b;
+  };
+  const tools = { wash: wand(0xf2f8ff), etch: broom(), primer: wand(0xbfe3ff) };
+  const k = Math.max(1.6, Math.max(L, W) / 32); // drawn a bit bigger than life so it reads at this distance
+  for (const t of Object.values(tools)) { t.scale.setScalar(k); t.visible = false; t.traverse(o => { o.castShadow = true; }); g.add(t); }
+  const trailM = M({ color: SLAB.wet, roughness: .9, transparent: true, opacity: 1 });
+  const done = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), trailM), part = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), trailM);
+  for (const m of [done, part]) { m.rotation.x = -Math.PI / 2; m.position.y = coat + .03; m.receiveShadow = true; m.visible = false; g.add(m); }
+  world.add(g);
+  return { tools, tool: null, kind: null, trailM, done, part, L, W, coat, t: 0, band: Math.max(3, W / 6) };
+}
+function setSweep(kind) {
+  const s = sweep, same = s.kind === kind;
+  s.kind = kind; if (!same) s.t = 0;
+  for (const [k, t] of Object.entries(s.tools)) t.visible = k === kind;
+  s.tool = kind ? s.tools[kind] : null; s.done.visible = s.part.visible = !!kind;
+  if (kind) { s.trailM.color.set({ wash: SLAB.wet, etch: SLAB.etched, primer: 0xd4e4ee }[kind]); s.trailM.opacity = kind === 'primer' ? .8 : 1; s.trailM.roughness = kind === 'primer' ? .3 : .9; }
+  const w = scene.userData.worn; // the slab shows the step before until the tool covers it
+  if (w && w.fresh && kind) w.wornM.color.set({ wash: SLAB.dry, etch: SLAB.wet, primer: SLAB.etched }[kind]);
+}
+function moveSweep(dt) {
+  const s = sweep, { L, W, band } = s, rows = Math.ceil(W / band), fast = s.kind === 'etch';
+  s.t += dt / (fast ? 7 : 9); const u = s.t % 1.15; // sweep the whole court, then hold a moment and start over
+  const prog = Math.min(1, u) * rows, row = Math.min(rows - 1, Math.floor(prog)), f = u >= 1 ? 1 : prog - row;
+  const dir = row % 2 ? -1 : 1, x = dir > 0 ? -L / 2 + f * L : L / 2 - f * L, zDone = Math.min(W, row * band), z = -W / 2 + zDone + band / 2;
+  s.tool.position.set(x + (fast ? Math.sin(s.t * 260) * .5 : 0), s.coat, Math.min(W / 2 - band / 2, z) + (fast ? 0 : Math.sin(s.t * 90) * .5));
+  s.tool.rotation.y = dir > 0 ? Math.PI : 0;
+  if (s.tool.userData.spray) s.tool.userData.spray.material.opacity = .55 + Math.random() * .25;
+  s.done.visible = zDone > 0; s.done.scale.set(L, Math.max(.01, zDone), 1); s.done.position.set(0, s.done.position.y, -W / 2 + zDone / 2);
+  const pw = Math.max(.01, f * L), bh = Math.min(band, W - zDone); s.part.visible = u < 1 && bh > 0;
+  s.part.scale.set(pw, bh, 1); s.part.position.set(dir > 0 ? -L / 2 + pw / 2 : L / 2 - pw / 2, s.part.position.y, -W / 2 + zDone + bh / 2);
+  if (u >= 1) { s.done.scale.set(L, W, 1); s.done.position.z = 0; s.done.visible = true; }
 }
 window.CDB3 = { init, show };
