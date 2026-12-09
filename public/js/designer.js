@@ -833,10 +833,15 @@ function boot() {
   syncSlab(); render(); snap = JSON.stringify(S);
 }
 // hooks for the 3D view (designer3d.js)
-async function flatTexture(ppf = 24, noLines = false, noLogo = false) { // the slab paint only, as a canvas
+async function flatTexture(ppf = 24, noLines = false, noLogo = false, only = '') { // only: '.cd-lines' or '.cd-logos' gives just that layer on a clear background // the slab paint only, as a canvas
   const { l, w } = S.slab;
   const clone = svg.cloneNode(true); clone.setAttribute('xmlns', NS);
   clone.querySelectorAll('.cd-hits,.x3d,.cd-dim' + (noLines ? ',.cd-lines' : '') + (noLogo ? ',.cd-logos' : '')).forEach(n => n.remove());
+  if (only) { // keep the defs (clip paths) and the path down to that one layer; drop everything else
+    let n = clone.querySelector(only);
+    if (!n) return document.createElement('canvas');
+    for (; n && n !== clone; n = n.parentNode) [...n.parentNode.children].forEach(c => { if (c !== n && c.tagName !== 'defs') c.remove(); });
+  }
   const k = Math.min(ppf, 4096 / Math.max(l, w));
   clone.setAttribute('viewBox', `0 0 ${l} ${w}`); clone.setAttribute('width', Math.round(l * k)); clone.setAttribute('height', Math.round(w * k));
   const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone)));

@@ -84,7 +84,7 @@ function build(st) {
   const yb = -D + base, yv = yb + vap;
   const grassT = grassTex(edge / 6), soil = noiseTex('#7a583a', [['#5e4128', 3], ['#94704c', 2]], 900, 1), soilDark = noiseTex('#5d4129', [['#46301d', 3], ['#6d4d31', 2]], 900, 1);
   const grassM = M({ map: grassT }), soilM = M({ map: soil, color: 0xffffff });
-  const add = (g, k) => { (groups[k] = groups[k] || new THREE.Group()).add(g); if (g.userData.only) groups[k].userData.only = true; };
+  const add = (g, k) => { (groups[k] = groups[k] || new THREE.Group()).add(g); if (g.userData.only) groups[k].userData.only = true; if (g.userData.until) groups[k].userData.until = g.userData.until; };
   const mesh = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; return m; };
   const slab = (h, mat, y) => mesh(new THREE.BoxGeometry(L, h, W), mat, 0, y + h / 2, 0);
 
@@ -131,6 +131,13 @@ function build(st) {
       for (let z = -W / 2 + sp / 2; z < W / 2; z += sp) { const c = mesh(new THREE.CylinderGeometry(rr, rr, L, 6), tm, 0, ys + rr * 2, z); c.rotation.z = Math.PI / 2; steel.add(c); for (const s of [-1, 1]) steel.add(mesh(new THREE.BoxGeometry(rr * 2, rr * 6, rr * 6), am, s * L / 2, ys + rr * 2, z)); }
     }
     add(steel, 'steel');
+    // forms: boards staked around the edge to hold the concrete in; stripped after the pour
+    const wood = M({ map: noiseTex('#b98b55', [['#a2743f', 2], ['#cfa06a', 1.5]], 600, 1), roughness: .8 }), forms = new THREE.Group(), bh = conc + .35, bt = .18;
+    for (const [x, z, sx, sz] of [[-L / 2 - bt / 2, 0, bt, W + 2 * bt], [L / 2 + bt / 2, 0, bt, W + 2 * bt], [0, -W / 2 - bt / 2, L, bt], [0, W / 2 + bt / 2, L, bt]]) forms.add(mesh(new THREE.BoxGeometry(sx, bh, sz), wood, x, yv + bh / 2, z));
+    const stakeM = M({ color: 0x8a6436 }), sp = Math.max(4, mx / 12);
+    for (let x = -L / 2; x <= L / 2 + .01; x += L / Math.round(L / sp)) for (const z of [-W / 2 - bt - .12, W / 2 + bt + .12]) forms.add(mesh(new THREE.BoxGeometry(.2, bh + .5, .2), stakeM, x, yv + (bh + .5) / 2, z));
+    for (let z = -W / 2; z <= W / 2 + .01; z += W / Math.round(W / sp)) for (const x of [-L / 2 - bt - .12, L / 2 + bt + .12]) forms.add(mesh(new THREE.BoxGeometry(.2, bh + .5, .2), stakeM, x, yv + (bh + .5) / 2, z));
+    forms.userData.until = 'pour'; add(forms, 'forms');
     // concrete: rises up as it's poured
     const concM = M({ map: noiseTex('#c8c5bd', [['#b5b1a8', 2], ['#d6d3cc', 1.5]], 1800, Math.max(1, mx / 15)), roughness: .9 });
     const pour = new THREE.Group(); const cm = slab(conc, concM, 0); cm.position.y = conc / 2; pour.add(cm); pour.position.y = yv; pour.userData.grow = true;
@@ -178,9 +185,9 @@ function build(st) {
   const side = M({ color: new THREE.Color(CD.S.slab.color) });
   const colorTop = M({ map: tex.color ? texOf(tex.color) : null, color: tex.color ? 0xffffff : new THREE.Color(CD.S.slab.color), roughness: .85 });
   add(mesh(new THREE.BoxGeometry(L, coat, W), [side, side, colorTop, side, side, side], 0, y + coat / 2, 0), 'color');
-  const linesTop = M({ map: tex.full ? texOf(tex.full) : null, transparent: true, roughness: .85 });
+  const linesTop = M({ map: tex.lines ? texOf(tex.lines) : null, transparent: true, roughness: .85, depthWrite: false }); // just the painted lines
   const lp = mesh(new THREE.PlaneGeometry(L, W), linesTop, 0, y + coat + .01, 0, false); lp.rotation.x = -Math.PI / 2; add(lp, 'lines');
-  if (tex.logo) { const lg = mesh(new THREE.PlaneGeometry(L, W), M({ map: texOf(tex.logo), transparent: true, roughness: .85 }), 0, y + coat + .02, 0, false); lg.rotation.x = -Math.PI / 2; add(lg, 'logo'); }
+  if (tex.logo) { const lg = mesh(new THREE.PlaneGeometry(L, W), M({ map: texOf(tex.logo), transparent: true, roughness: .85, depthWrite: false }), 0, y + coat + .02, 0, false); lg.rotation.x = -Math.PI / 2; add(lg, 'logo'); }
 
   // ---- moving parts for each step ----
   const k = Math.max(1.6, mx / 32), km = Math.max(1.3, mx / 46), band = Math.max(3, W / 6);
@@ -210,17 +217,21 @@ function build(st) {
     truck.scale.setScalar(km); truck.rotation.y = Math.PI; truck.position.set(-L / 2 - 5.5 * km, 0, 0); rbG.add(truck);
     ld.scale.setScalar(km); rbG.add(ld);
     const spread = new THREE.Mesh(new THREE.BoxGeometry(1, base, W), gravel); spread.receiveShadow = true; rbG.add(spread);
-    const heap = new THREE.Mesh(new THREE.ConeGeometry(5 * km, base * 3, 18), gravel); heap.castShadow = true; rbG.add(heap);
-    const stream = new THREE.Mesh(new THREE.CylinderGeometry(.6 * km, 1.6 * km, 1, 10, 1, true), M({ color: 0x9d968a, transparent: true, opacity: .85 })); rbG.add(stream);
-    const T = 11;
+    const heapR = Math.min(W * .4, 7 * km), heapH = base * 1.6;
+    const heap = new THREE.Mesh(new THREE.ConeGeometry(heapR, heapH, 24), gravel); heap.castShadow = true; rbG.add(heap);
+    const T1 = 3, T2 = 9, T = T1 + T2; // dump, then spread
     actor('base', rbG, t => {
-      const tt = t % (T + 2), P = Math.min(1, tt / T), tip = ease(Math.min(1, tt / 2.5));
-      truck.userData.bed.rotation.z = tip * .75;
-      const lip = -L / 2 + 1, top = 2.4 * km + Math.sin(tip * .75) * 11 * km;
-      stream.visible = tip > .6 && P < .9; stream.scale.y = Math.max(.01, top + D); stream.position.set(lip + 1.5 * km, (top - D) / 2, 0);
-      heap.position.set(-L / 2 + 5 * km, -D + base * 1.5, 0); heap.scale.setScalar(Math.max(.01, .4 + .6 * (1 - P * .8)));
-      const sw = Math.max(.01, L * P); spread.scale.x = sw; spread.position.set(-L / 2 + sw / 2, -D + base / 2, 0);
-      ld.position.set(Math.min(L / 2 - 3 * km, -L / 2 + sw + 1.5 * km) - Math.abs(Math.sin(t * 2.2)) * 4 * km, -D + base, Math.sin(t * .9) * W * .32);
+      const tt = t % (T + 2), dump = Math.min(1, tt / T1), P = Math.max(0, Math.min(1, (tt - T1) / T2));
+      // the bed tips up, empties, then comes back down
+      truck.userData.bed.rotation.z = (tt < T1 ? ease(dump) : 1 - ease(Math.min(1, (tt - T1) / 1.5))) * .75;
+      // pile builds just inside the near edge, then shrinks as the loader carries it out
+      const pileK = Math.max(.01, ease(dump) * (1 - P * .9));
+      heap.scale.set(pileK, pileK, pileK); heap.position.set(-L / 2 + heapR, -D + heapH * pileK / 2, 0);
+      // spread layer: full depth, grows from the pile toward the far end
+      const sw = Math.max(.01, (L - heapR) * P); spread.visible = P > 0; spread.scale.x = sw; spread.position.set(-L / 2 + heapR * .6 + sw / 2, -D + base / 2, 0);
+      // loader: shuttles from the pile to the spreading edge and back, working across the width
+      const edge = -L / 2 + heapR * .6 + sw, back = (Math.sin(t * 2.4) + 1) / 2;
+      ld.visible = tt > T1 * .7; ld.position.set(Math.max(-L / 2 + 3 * km, edge - back * Math.min(10 * km, sw)), -D + base, Math.sin(t * .8) * W * .3);
     }, groups.base);
     // vapor barrier: rolls of plastic laid in strips
     sweeper('vapor', { L, W, y: yv - .03, band: W / 3, tool: plasticRoll(W / 3 - .4), trailM: groups.vapor.children[0].material, period: 8, hides: groups.vapor });
@@ -280,7 +291,7 @@ function show(st) {
       continue;
     }
     if (i === undefined) { g.visible = false; continue; }
-    const on = g.userData.only ? cur === i : cur >= i;
+    const on = g.userData.only ? cur === i : g.userData.until ? cur >= i && cur <= at[g.userData.until] : cur >= i;
     if (on && !g.visible) { if (cur === i && prev !== -1) drop(g); else { g.visible = true; g.position.y = g.userData.base; if (g.userData.grow) { g.children[0].scale.y = 1; g.children[0].position.y = g.children[0].geometry.parameters.height / 2; } } }
     if (!on) g.visible = false;
   }

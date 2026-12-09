@@ -57,7 +57,8 @@ function steps(p) {
     ['vapor', 'Vapor barrier', 'Rolls of heavy plastic go down over the base. The plastic keeps ground moisture from pushing up through the concrete, which is what makes court coatings bubble and peel.'],
     rebar ? ['steel', 'Rebar grid', 'A grid of steel rebar sits on chairs so it ends up in the middle of the slab, where it does the most good.']
       : ['steel', 'Post-tension cables', 'Steel cables run both directions across the slab, with anchors at every edge.'],
-    ['pour', 'Concrete pour', `We pour ${CDE.thickOf(p)} inches of concrete, then float and finish it flat and smooth.`],
+    ['forms', 'Form boards', 'We frame the pad with boards staked around the edge. They hold the concrete in and set the exact size and height of your court.'],
+    ['pour', 'Concrete pour', `We pour ${CDE.thickOf(p)} inches of concrete inside the forms, then float and finish it flat and smooth. The forms come off once it sets.`],
     rebar ? ['cuts', 'Saw cuts', 'Concrete always cracks a little as it shrinks. Saw cuts tell it where to crack, in straight lines, instead of random ones across your court.']
       : ['stress', 'Stressing the cables', 'Once the concrete is strong enough, the cables are pulled tight. That squeezes the whole slab together, so it needs no saw cuts and fights cracking for years.'],
     ['wash', 'Pressure wash', 'Once the slab has cured, we pressure wash the entire court to take off curing compound, dust and dirt.'],
@@ -184,8 +185,8 @@ async function refreshTex() {
   if (key === texKey) return; texKey = key;
   try {
     const logos = CD.S.items.some(i => i.type === 'logo');
-    const [a, b, c] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(10, false, true), logos ? CD.flatTexture(10) : null]);
-    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b, logo: c }; texN++;
+    const [a, b, c, d] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(10, false, true), logos ? CD.flatTexture(10, false, false, '.cd-logos') : null, CD.flatTexture(10, false, false, '.cd-lines')]);
+    tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b, logo: c, lines: d }; texN++;
   } catch (e) { tex = { color: '', full: '' }; texC = {}; }
   draw();
 }
