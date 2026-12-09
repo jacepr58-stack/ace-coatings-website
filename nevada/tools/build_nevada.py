@@ -5,7 +5,7 @@ The Utah site in ../../public is the source of truth for design and features.
 This script copies it into nevada/public, swaps in Nevada contact details,
 Nevada photos (nevada/public/img/nv-*.jpg, captions in gallery.json) and the
 Ace Coatings South Google reviews (reviews.json), and leaves out the Utah-only
-pages (blog, city pages, Areas we serve map).
+pages (blog, Areas we serve map). Nevada city pages come from cities.py.
 
 Run from the repo root after any change to the Utah site:
     python3 nevada/tools/build_nevada.py
@@ -19,6 +19,7 @@ phrase is left in the output.
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +39,7 @@ GOOGLE_COUNT = "17"
 PROJECTS = "100"
 
 BANNED = re.compile(r"sports?[\s\-]+courts?", re.I)
-LEFTOVERS = re.compile(r"utah|spanish fork|385-269|3852690060|acecoatingsutah|lehi|84043|/locations/|/blog/", re.I)
+LEFTOVERS = re.compile(r"utah|spanish fork|385-269|3852690060|acecoatingsutah|lehi|84043|/locations/[\w-]*-ut\b|/blog/", re.I)
 
 # Utah photos that stay (crew and equipment shots, no location in them).
 KEEP_IMG = ["logo-icon.png", "logo-icon-white.png", "dsc02066.jpg", "dsc02072.jpg",
@@ -57,7 +58,7 @@ COMMON = [
     ("for pickleball, tennis, and basketball across Utah.", "for pickleball, tennis, and basketball across Nevada."),
     ("https://www.instagram.com/acecoatings/", INSTAGRAM),
     ("4819366538087417373", GOOGLE_CID),
-    ('<li><a href="/locations/">Areas we serve</a></li>', ""),
+    ('<li><a href="/locations/">Areas we serve</a></li>', '<li><a href="/locations/">Cities we serve</a></li>'),
     ('<li><a href="/blog/">Blog</a></li>', ""),
     ('<a href="/blog/">Blog</a>', ""),
 ]
@@ -206,7 +207,14 @@ def main():
     d = swap((SRC / "designer.html").read_text(encoding="utf-8"), DESIGNER, "designer")
     write("designer.html", common(d, "designer", required=True))
     pr = common((SRC / "privacy.html").read_text(encoding="utf-8"), "privacy", required=True)
-    write("privacy.html", swap(pr, PRIVACY, "privacy"))
+    pr = swap(pr, PRIVACY, "privacy")
+    write("privacy.html", pr)
+    sys.path.insert(0, str(TOOLS))
+    import cities
+    city_urls = cities.build(write, pr, f"https://{DOMAIN}", PHONE, PHONE_TEL,
+                             json.loads((TOOLS / "gallery.json").read_text(encoding="utf-8")),
+                             json.loads((TOOLS / "reviews.json").read_text(encoding="utf-8")),
+                             GOOGLE_RATING, GOOGLE_COUNT)
 
     shutil.copytree(SRC / "css", OUT / "css", ignore=shutil.ignore_patterns("court-map.css"))
     for f in (SRC / "js").rglob("*"):
@@ -225,7 +233,7 @@ def main():
     shutil.copytree(SRC / "img" / "addons", OUT / "img" / "addons")
 
     write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://{DOMAIN}/sitemap.xml\n")
-    urls = "".join(f"  <url><loc>https://{DOMAIN}{u}</loc></url>\n" for u in ("/", "/designer", "/privacy"))
+    urls = "".join(f"  <url><loc>https://{DOMAIN}{u}</loc></url>\n" for u in ["/", "/designer", "/privacy"] + city_urls)
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
 
     w = common((ROOT / "src" / "worker.js").read_text(encoding="utf-8"), "worker")
