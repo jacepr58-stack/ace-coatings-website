@@ -344,7 +344,7 @@ function render(keepPanel) {
   tb.hidden = !cur;
   if (cur && selNet) { tb.querySelector('.cd-ontool-name').textContent = 'Net'; tb.querySelectorAll('[data-c],[data-act=rot]').forEach(b => b.hidden = true); $('#cd-onopts').innerHTML = ''; }
   else if (cur) { tb.querySelectorAll('[data-c=xy]').forEach(b => b.hidden = false); const edge = ['hoop', 'light', 'basket'].includes(cur.type); tb.querySelector('[data-c=xy]').textContent = edge ? 'Center on its edge' : 'Center'; tb.querySelectorAll('[data-c=x],[data-c=y]').forEach(b => b.hidden = edge); tb.querySelector('[data-act=rot]').hidden = !['basket', 'pickleball', 'tennis', 'foursquare', 'hopscotch', 'shuffle'].includes(cur.type); tb.querySelector('.cd-ontool-name').textContent = NAMES[cur.type];
-    $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]) : ''; }
+    $('#cd-onopts').innerHTML = cur.type === 'light' ? seg('heads', cur.heads, cur.power === 'solar' ? [[1, 'Single'], [2, 'Double']] : [[1, 'Single'], [2, 'Double'], [3, 'Triple']]) : cur.type === 'fence' ? seg('h', cur.h, [[4, '4 ft'], [6, '6 ft'], [8, '8 ft'], [10, '10 ft']]) + `<button type="button" data-act="gate4" title="4 ft walk gate, $600">+ Walk gate</button><button type="button" data-act="gate10" title="10 ft double drive gate, $600">+ Double gate</button>` : ''; }
   if (!keepPanel) { panel(); syncColors(); } list(); save();
   if (window.CDE) window.CDE.update();
   if (window.CD3 && window.CD3.active) window.CD3.update();
