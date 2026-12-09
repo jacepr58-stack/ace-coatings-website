@@ -165,6 +165,7 @@ function build(st) {
   }
   // coating layers
   let y = build ? 0 : coat;
+  if (p.kind === 'coat') { add(slab(coat * .5, M({ color: 0xd4e4ee, transparent: true, opacity: .7, roughness: .3 }), y), 'primer'); y += coat * .5; }
   add(slab(coat, M({ color: 0x45494f, roughness: 1 }), y), 'resurfacer'); y += coat;
   if (p.surface === 'cushion') { add(slab(coat * 1.6, M({ color: 0x26282c, roughness: 1 }), y), 'cushion'); y += coat * 1.6; }
   const side = M({ color: new THREE.Color(CD.S.slab.color) });
@@ -172,6 +173,7 @@ function build(st) {
   add(mesh(new THREE.BoxGeometry(L, coat, W), [side, side, colorTop, side, side, side], 0, y + coat / 2, 0), 'color');
   const linesTop = M({ map: tex.full ? texOf(tex.full) : null, transparent: true, roughness: .85 });
   const lp = mesh(new THREE.PlaneGeometry(L, W), linesTop, 0, y + coat + .01, 0, false); lp.rotation.x = -Math.PI / 2; add(lp, 'lines');
+  equipment(add, mesh, L, W, y + coat);
 
   for (const [k, g] of Object.entries(groups)) { g.visible = false; g.userData.base = g.position.y; world.add(g); }
   // light and camera fit to this court
@@ -192,7 +194,8 @@ function drop(g) {
   anims.push({ t0: performance.now(), dur: 900, step: e => { g.position.y = y0 + lift * (1 - e); } });
 }
 function show(st) {
-  const s = JSON.stringify([st.L, st.W, st.p.kind, st.p.base, st.p.thick, st.p.surface, st.texKey]);
+  const eq = CD.S.items.filter(i => ['hoop', 'light', 'fence', 'pickleball', 'tennis'].includes(i.type)).map(i => [i.type, i.x, i.y, i.x2, i.y2, i.rot, i.net, i.heads, i.h, i.bb, (i.gates || []).length]);
+  const s = JSON.stringify([st.L, st.W, st.p.kind, st.p.base, st.p.thick, st.p.surface, st.texKey, eq]);
   if (s !== sig) { sig = s; build(st); cur = -1; }
   const at = Object.fromEntries(st.keys.map((k, i) => [k, i])), prev = cur; cur = st.cur; keys = st.keys;
   for (const [k, g] of Object.entries(groups)) {
@@ -211,7 +214,46 @@ function show(st) {
   }
   if (roller) roller.visible = cur === at.compact;
   if (scene.userData.baseM) scene.userData.baseM.color.set(cur >= at.compact ? 0xd8d3ca : 0xffffff); // compacted base reads a touch darker and tighter
-  if (scene.userData.worn && scene.userData.worn.fresh) { const w = scene.userData.worn; w.wornM.color.set(cur >= at.clean ? 0xd3d0c9 : 0xc4c1b9); w.worn.visible = cur < at.resurfacer; }
+  // new slab: wet after washing, lighter and matte after the etch
+  if (scene.userData.worn && scene.userData.worn.fresh) { const w = scene.userData.worn; w.wornM.color.set(cur >= at.etch ? 0xdcd9d2 : cur >= at.wash ? 0xa9a59d : 0xc4c1b9); w.worn.visible = cur < at.resurfacer; }
   else if (scene.userData.worn) { const w = scene.userData.worn; w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
+}
+function equipment(add, mesh, L, W, top) {
+  const S = CD.S, X = x => x - L / 2, Z = y => y - W / 2;
+  const steel = M({ color: 0x2a2d31, metalness: .6, roughness: .4 }), white = M({ color: 0xf4f4f2, roughness: .5 });
+  const netM = M({ color: 0x111418, transparent: true, opacity: .55, side: THREE.DoubleSide });
+  const g = new THREE.Group();
+  const post = (x, z, h, r = .2, m = steel) => g.add(mesh(new THREE.CylinderGeometry(r, r, h, 10), m, x, top + h / 2, z));
+  const panel = (x1, z1, x2, z2, h0, h1, m) => { const len = Math.hypot(x2 - x1, z2 - z1), p = mesh(new THREE.PlaneGeometry(len, h1 - h0), m, (x1 + x2) / 2, top + (h0 + h1) / 2, (z1 + z2) / 2); p.rotation.y = -Math.atan2(z2 - z1, x2 - x1); g.add(p); };
+  for (const it of S.items) {
+    if ((it.type === 'pickleball' || it.type === 'tennis') && it.net) { // posts and net across the middle
+      const half = it.type === 'tennis' ? 21 : 11, h = it.type === 'tennis' ? 3.5 : 3, r = (it.rot || 0) * Math.PI / 180, ux = -Math.sin(r), uz = Math.cos(r);
+      const a = [X(it.x) - ux * half, Z(it.y) - uz * half], b = [X(it.x) + ux * half, Z(it.y) + uz * half];
+      post(a[0], a[1], h + .2); post(b[0], b[1], h + .2);
+      panel(a[0], a[1], b[0], b[1], .15, h - .2, netM); panel(a[0], a[1], b[0], b[1], h - .2, h, white);
+    }
+    if (it.type === 'hoop') { // pole behind the baseline, arm out over the court, 10 ft rim
+      const f = CD.hoopFacing(it) * Math.PI / 180, dx = Math.cos(f), dz = Math.sin(f), bw = (it.bb || 60) / 12;
+      const px = X(it.x) - dx * 2, pz = Z(it.y) - dz * 2;
+      post(px, pz, 12, .3);
+      const arm = mesh(new THREE.BoxGeometry(4, .35, .35), steel, px + dx * 2, top + 11, pz + dz * 2); arm.rotation.y = -f; g.add(arm);
+      const bd = mesh(new THREE.BoxGeometry(.15, bw / 1.75, bw), M({ color: 0xdfe8ee, transparent: true, opacity: .8, roughness: .2 }), px + dx * 4, top + 11, pz + dz * 4); bd.rotation.y = -f; g.add(bd);
+      const rim = mesh(new THREE.TorusGeometry(.75, .06, 8, 24), M({ color: 0xe0531b, metalness: .3 }), px + dx * 4.9, top + 10, pz + dz * 4.9); rim.rotation.x = Math.PI / 2; g.add(rim);
+    }
+    if (it.type === 'light') { // 20 ft pole with 1 to 3 heads aimed into the court
+      const f = CD.lightAim(it) * Math.PI / 180, dx = Math.cos(f), dz = Math.sin(f), x = X(it.x), z = Z(it.y), n = it.heads || 1;
+      post(x, z, 20, .28);
+      for (let k = 0; k < n; k++) { const off = (k - (n - 1) / 2) * 1.6, hx = x + dx * .9 - dz * off, hz = z + dz * .9 + dx * off;
+        const head = mesh(new THREE.BoxGeometry(1.4, .35, 1.1), steel, hx, top + 20, hz); head.rotation.y = -f; g.add(head);
+        const lens = mesh(new THREE.BoxGeometry(1.2, .06, .9), M({ color: 0xfff6d5, emissive: 0xfff1b8, emissiveIntensity: .8 }), hx, top + 19.8, hz); lens.rotation.y = -f; g.add(lens); }
+    }
+    if (it.type === 'fence') { // posts every 10 ft, top rail, chain link mesh
+      const h = it.h || 6, x1 = X(it.x), z1 = Z(it.y), x2 = X(it.x2), z2 = Z(it.y2), len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(len / 10));
+      for (let k = 0; k <= n; k++) post(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n, h, .14);
+      panel(x1, z1, x2, z2, 0, h, M({ color: it.color === 'black' ? 0x15181b : 0x9aa1a6, transparent: true, opacity: .45, side: THREE.DoubleSide }));
+      const rail = mesh(new THREE.BoxGeometry(len, .14, .14), steel, (x1 + x2) / 2, top + h, (z1 + z2) / 2); rail.rotation.y = -Math.atan2(z2 - z1, x2 - x1); g.add(rail);
+    }
+  }
+  if (g.children.length) add(g, 'equip');
 }
 window.CDB3 = { init, show };

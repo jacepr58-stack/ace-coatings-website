@@ -28,11 +28,14 @@ function steps(p) {
   const rebar = p.base === 'reinforced';
   if (p.kind === 'coat') return [
     ['today', 'Your new slab', 'Fresh concrete, poured by your concrete crew. We coat once it has cured, usually about 28 days after the pour.'],
-    ['clean', 'Prep the new concrete', 'We check the slab is cured and flat, pressure wash off curing compound and dust, and flood it to find any low spots, so the coating bonds tight.'],
+    ['wash', 'Pressure wash', 'We pressure wash the entire court to take off curing compound, dust and dirt.'],
+    ['etch', 'Acid etch', 'An acid etch opens up the smooth top of new concrete so the coating can grip it.'],
+    ['primer', 'Adhesion promoter', 'A coat of adhesion promoter goes down first, so every layer after it bonds tight to the new slab.'],
     ['resurfacer', 'Acrylic resurfacer', 'A sand-filled acrylic layer fills the pores of the new concrete and gives the color coats an even base.'],
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
-    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp. Then it is game time.'],
+    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.'],
+    ...equip(),
   ];
   if (p.kind === 'resurface') return [
     ['today', 'Your court today', 'Faded color, worn lines and a few cracks. The slab underneath is still good, so we recoat instead of rebuild.'],
@@ -42,6 +45,7 @@ function steps(p) {
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.'],
+    ...equip(),
   ];
   return [
     ['grass', 'Your yard', `This is the spot for your ${CD.S.slab.l} x ${CD.S.slab.w} ft court. We stake out the corners and check the grade first.`],
@@ -57,8 +61,16 @@ function steps(p) {
     ['resurfacer', 'Acrylic resurfacer', 'After the slab cures, a sand-filled acrylic layer fills the pores and gives the color coats an even base.'],
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
-    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp. Then it is game time.'],
+    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.' + (equip().length ? '' : ' Then it is game time.')],
+    ...equip(),
   ];
+}
+function equip() { // last step: whatever equipment they added in the designer
+  const it = CD.S.items, n = t => it.some(i => i.type === t), nets = it.some(i => (i.type === 'pickleball' || i.type === 'tennis') && i.net);
+  const names = [n('hoop') && 'hoops', nets && 'nets', n('light') && 'lights', n('fence') && 'fencing'].filter(Boolean);
+  if (!names.length) return [];
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
+  return [['equip', 'Equipment', `Last, we install your ${list}. Then it is game time.`]];
 }
 
 /* ---------- drawing ---------- */
