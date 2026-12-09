@@ -5,7 +5,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 
 const CD = window.CD;
-let renderer, scene, camera, controls, box, world, raf = 0, visible = true, sig = '', groups = {}, anims = [], roller = null, sweep = null, cur = -1, keys = [];
+let renderer, scene, camera, controls, box, world, raf = 0, visible = true, sig = '', groups = {}, anims = [], roller = null, actors = [], cur = -1, keys = [];
 const clock = new THREE.Clock();
 
 /* ---------- textures ---------- */
@@ -69,14 +69,14 @@ function loop() {
   const dt = Math.min(clock.getDelta(), .05), now = performance.now();
   anims = anims.filter(a => { const t = Math.min(1, (now - a.t0) / a.dur); a.step(1 - Math.pow(1 - t, 3)); return t < 1; });
   if (roller && roller.visible) { roller.userData.t += dt * .35; const u = roller.userData, p = (Math.sin(u.t) + 1) / 2; roller.position.x = -u.L / 2 + u.r + p * (u.L - 2 * u.r); roller.userData.drum.rotation.z = -roller.position.x / u.r; }
-  if (sweep && sweep.tool) moveSweep(dt);
+  for (const a of actors) if (a.obj.visible) { a.t += dt; a.tick(a.t); }
   controls.update(); renderer.render(scene, camera);
 }
 
 /* ---------- the scene for one design ---------- */
 function build(st) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry && o.geometry.dispose(); o.material && [].concat(o.material).forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }); }
-  world = new THREE.Group(); scene.add(world); groups = {}; anims = []; roller = null; sweep = null; delete scene.userData.worn; delete scene.userData.floorM; delete scene.userData.baseM;
+  world = new THREE.Group(); scene.add(world); groups = {}; anims = []; roller = null; actors = []; delete scene.userData.worn; delete scene.userData.floorM; delete scene.userData.baseM;
   const { L, W, p, tex } = st, mx = Math.max(L, W), build = p.kind === 'build';
   const D = Math.max(2.2, mx * .055), G = D * 2.2, edge = mx * 1.6;   // dig depth (exaggerated), ground thickness, yard size around the court
   const thick = window.CDE ? CDE.thickOf(p) : 5;
@@ -84,7 +84,7 @@ function build(st) {
   const yb = -D + base, yv = yb + vap;
   const grassT = grassTex(edge / 6), soil = noiseTex('#7a583a', [['#5e4128', 3], ['#94704c', 2]], 900, 1), soilDark = noiseTex('#5d4129', [['#46301d', 3], ['#6d4d31', 2]], 900, 1);
   const grassM = M({ map: grassT }), soilM = M({ map: soil, color: 0xffffff });
-  const add = (g, k) => { (groups[k] = groups[k] || new THREE.Group()).add(g); if (g.userData.only) groups[k].userData.only = true; };
+  const add = (g, k) => { (groups[k] = groups[k] || new THREE.Group()).add(g); if (g.userData.only) groups[k].userData.only = true; if (g.userData.fade) groups[k].userData.fade = g; if (g.userData.until) groups[k].userData.until = g.userData.until; };
   const mesh = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; return m; };
   const slab = (h, mat, y) => mesh(new THREE.BoxGeometry(L, h, W), mat, 0, y + h / 2, 0);
 
@@ -131,6 +131,13 @@ function build(st) {
       for (let z = -W / 2 + sp / 2; z < W / 2; z += sp) { const c = mesh(new THREE.CylinderGeometry(rr, rr, L, 6), tm, 0, ys + rr * 2, z); c.rotation.z = Math.PI / 2; steel.add(c); for (const s of [-1, 1]) steel.add(mesh(new THREE.BoxGeometry(rr * 2, rr * 6, rr * 6), am, s * L / 2, ys + rr * 2, z)); }
     }
     add(steel, 'steel');
+    // forms: boards staked around the edge to hold the concrete in; stripped after the pour
+    const wood = M({ map: noiseTex('#b98b55', [['#a2743f', 2], ['#cfa06a', 1.5]], 600, 1), roughness: .8 }), forms = new THREE.Group(), bh = conc + .35, bt = .18;
+    for (const [x, z, sx, sz] of [[-L / 2 - bt / 2, 0, bt, W + 2 * bt], [L / 2 + bt / 2, 0, bt, W + 2 * bt], [0, -W / 2 - bt / 2, L, bt], [0, W / 2 + bt / 2, L, bt]]) forms.add(mesh(new THREE.BoxGeometry(sx, bh, sz), wood, x, yv + bh / 2, z));
+    const stakeM = M({ color: 0x8a6436 }), sp = Math.max(4, mx / 12);
+    for (let x = -L / 2; x <= L / 2 + .01; x += L / Math.round(L / sp)) for (const z of [-W / 2 - bt - .12, W / 2 + bt + .12]) forms.add(mesh(new THREE.BoxGeometry(.2, bh + .5, .2), stakeM, x, yv + (bh + .5) / 2, z));
+    for (let z = -W / 2; z <= W / 2 + .01; z += W / Math.round(W / sp)) for (const x of [-L / 2 - bt - .12, L / 2 + bt + .12]) forms.add(mesh(new THREE.BoxGeometry(.2, bh + .5, .2), stakeM, x, yv + (bh + .5) / 2, z));
+    forms.userData.until = 'pour'; add(forms, 'forms');
     // concrete: rises up as it's poured
     const concM = M({ map: noiseTex('#c8c5bd', [['#b5b1a8', 2], ['#d6d3cc', 1.5]], 1800, Math.max(1, mx / 15)), roughness: .9 });
     const pour = new THREE.Group(); const cm = slab(conc, concM, 0); cm.position.y = conc / 2; pour.add(cm); pour.position.y = yv; pour.userData.grow = true;
@@ -140,6 +147,12 @@ function build(st) {
       for (let i = 1; i < nx; i++) cuts.add(mesh(new THREE.BoxGeometry(.14, .03, W), cmat, -L / 2 + L * i / nx, .015, 0, false));
       for (let j = 1; j < nz; j++) cuts.add(mesh(new THREE.BoxGeometry(L, .03, .14), cmat, 0, .015, -W / 2 + W * j / nz, false));
       add(cuts, 'cuts');
+      // crack fill: the same joints, filled flush with a lighter sealant
+      const fillM = M({ color: 0x8a847a, roughness: .6 }), fills = new THREE.Group(), joints = [];
+      for (let i = 1; i < nx; i++) joints.push([-L / 2 + L * i / nx, -W / 2, -L / 2 + L * i / nx, W / 2]);
+      for (let j = 1; j < nz; j++) joints.push([-L / 2, -W / 2 + W * j / nz, L / 2, -W / 2 + W * j / nz]);
+      for (const [x1, z1, x2, z2] of joints) fills.add(mesh(new THREE.BoxGeometry(Math.max(.5, x2 - x1), .045, Math.max(.5, z2 - z1)), fillM, (x1 + x2) / 2, .022, (z1 + z2) / 2, false));
+      add(fills, 'fill'); groups.fill.userData.joints = joints; groups.fill.userData.fillM = fillM;
     } else {
       const jacks = new THREE.Group(), jm = M({ color: 0xc8102e, metalness: .3 }), sp = mx / 11, s = Math.max(.35, mx * .008);
       for (let x = -L / 2 + sp / 2; x < L / 2; x += sp) { const c = mesh(new THREE.ConeGeometry(s, s * 2.4, 10), jm, x, s * 1.1, W / 2 + s * 1.6); c.rotation.x = Math.PI / 2; jacks.add(c); }
@@ -155,7 +168,6 @@ function build(st) {
       const wornM = M({ color: 0xc4c1b9, roughness: .95 }), crackM = M({ color: 0xc4c1b9 });
       worn.add(slab(coat, wornM, 0)); world.add(worn);
       scene.userData.worn = { wornM, crackM, worn, fresh };
-      sweep = makeSweep(L, W, coat, mesh);
     } else {
     const wornM = M({ map: tex.full ? texOf(tex.full) : null, color: 0xb8bdb5, transparent: true, opacity: .75 });
     worn.add(slab(coat, wornM, 0));
@@ -167,15 +179,85 @@ function build(st) {
   }
   // coating layers
   let y = build ? 0 : coat;
-  if (p.kind === 'coat') { add(slab(coat * .5, M({ color: 0xd4e4ee, transparent: true, opacity: .7, roughness: .3 }), y), 'primer'); y += coat * .5; }
+  if (p.kind !== 'resurface') { add(slab(coat * .5, M({ color: 0xd4e4ee, transparent: true, opacity: .7, roughness: .3 }), y), 'primer'); y += coat * .5; }
   add(slab(coat, M({ color: 0x45494f, roughness: 1 }), y), 'resurfacer'); y += coat;
   if (p.surface === 'cushion') { add(slab(coat * 1.6, M({ color: 0x26282c, roughness: 1 }), y), 'cushion'); y += coat * 1.6; }
   const side = M({ color: new THREE.Color(CD.S.slab.color) });
   const colorTop = M({ map: tex.color ? texOf(tex.color) : null, color: tex.color ? 0xffffff : new THREE.Color(CD.S.slab.color), roughness: .85 });
   add(mesh(new THREE.BoxGeometry(L, coat, W), [side, side, colorTop, side, side, side], 0, y + coat / 2, 0), 'color');
-  const linesTop = M({ map: tex.full ? texOf(tex.full) : null, transparent: true, roughness: .85 });
-  const lp = mesh(new THREE.PlaneGeometry(L, W), linesTop, 0, y + coat + .01, 0, false); lp.rotation.x = -Math.PI / 2; add(lp, 'lines');
-  if (tex.logo) { const lg = mesh(new THREE.PlaneGeometry(L, W), M({ map: texOf(tex.logo), transparent: true, roughness: .85 }), 0, y + coat + .02, 0, false); lg.rotation.x = -Math.PI / 2; add(lg, 'logo'); }
+  const linesTop = M({ map: tex.full ? texOf(tex.full) : null, transparent: true, roughness: .85, depthWrite: false }); // the painted court with lines: it fades in place, so only the lines appear to go down
+  const lp = mesh(new THREE.PlaneGeometry(L, W), linesTop, 0, y + coat + .03, 0, false); lp.rotation.x = -Math.PI / 2; lp.userData.fade = true; add(lp, 'lines');
+  if (tex.logo) { const lg = mesh(new THREE.PlaneGeometry(L, W), M({ map: texOf(tex.logo), transparent: true, roughness: .85, depthWrite: false }), 0, y + coat + .06, 0, false); lg.rotation.x = -Math.PI / 2; lg.userData.fade = true; add(lg, 'logo'); }
+
+  // ---- moving parts for each step ----
+  const k = Math.max(1.6, mx / 32), km = Math.max(1.3, mx / 46), band = Math.max(3, W / 6);
+  const wetM = c => M({ color: c, roughness: .9 }), primerM = () => M({ color: 0xd4e4ee, transparent: true, opacity: .8, roughness: .3 });
+  if (build) {
+    // excavation: the excavator works along the far side while the yard goes down to the dig floor
+    const plugM = groups.grass.children[0].children[0].material, grassTop = plugM[2], dirtTop = M({ map: soilDark });
+    groups.grass.userData.reset = () => { plugM[2] = grassTop; };
+    const exG = new THREE.Group(), ex = excavator(); ex.scale.setScalar(km); exG.add(ex);
+    const pile = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M({ map: soil })); pile.castShadow = true; exG.add(pile);
+    const zEx = -W / 2 - 6 * km, scoops = 5, per = 2.6, total = scoops * per;
+    pile.position.set(0, 0, zEx - 9 * km);
+    actor('dig', exG, t => {
+      const tt = t % (total + 2), P = Math.min(1, tt / total), n = Math.min(scoops - 1, Math.floor(tt / per)), u = tt >= total ? 1 : (tt % per) / per;
+      const g = groups.grass; g.scale.y = Math.max(.001, 1 - P); g.position.y = -D * P; plugM[2] = P > .02 ? dirtTop : grassTop;
+      ex.position.set(-L / 2 + 8 * km + (L - 16 * km) * Math.min(1, (n + ease(Math.min(1, u * 1.2))) / scoops), 0, zEx);
+      const U = ex.userData, ph = (a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
+      const down = ease(ph(0, .3)) - ease(ph(.42, .6)), swing = ease(ph(.6, .75)) - ease(ph(.9, 1));
+      U.turret.rotation.y = -Math.PI / 2 + swing * Math.PI;
+      U.boom.rotation.z = .55 - down * .85; U.stick.rotation.z = -1.5 + down * .8;
+      U.bucket.rotation.z = -.4 - ease(ph(.3, .42)) * .9 + ease(ph(.75, .88)) * 1.6;
+      U.load.visible = u > .38 && u < .85;
+      pile.scale.set(Math.max(.01, L * .22 * P + .5), Math.max(.01, D * 1.3 * P), Math.max(.01, 5 * km * (.3 + .7 * P)));
+    });
+    // road base: a dump truck tips a load at one end and a loader pushes it out across the dig
+    const rbG = new THREE.Group(), truck = dumpTruck(), ld = loader(), gravel = groups.base.children[0].material;
+    truck.scale.setScalar(km); truck.rotation.y = Math.PI; truck.position.set(-L / 2 - 5.5 * km, 0, 0); rbG.add(truck);
+    ld.scale.setScalar(km); rbG.add(ld);
+    const spread = new THREE.Mesh(new THREE.BoxGeometry(1, base, W), gravel); spread.receiveShadow = true; rbG.add(spread);
+    const heapR = Math.min(W * .4, 7 * km), heapH = base * 1.6;
+    const heap = new THREE.Mesh(new THREE.ConeGeometry(heapR, heapH, 24), gravel); heap.castShadow = true; rbG.add(heap);
+    const T1 = 3, T2 = 9, T = T1 + T2; // dump, then spread
+    actor('base', rbG, t => {
+      const tt = t % (T + 2), dump = Math.min(1, tt / T1), P = Math.max(0, Math.min(1, (tt - T1) / T2));
+      // the bed tips up, empties, then comes back down
+      truck.userData.bed.rotation.z = (tt < T1 ? ease(dump) : 1 - ease(Math.min(1, (tt - T1) / 1.5))) * .75;
+      // pile builds just inside the near edge, then shrinks as the loader carries it out
+      const pileK = Math.max(.01, ease(dump) * (1 - P * .9));
+      heap.scale.set(pileK, pileK, pileK); heap.position.set(-L / 2 + heapR, -D + heapH * pileK / 2, 0);
+      // spread layer: full depth, grows from the pile toward the far end
+      const sw = Math.max(.01, (L - heapR) * P); spread.visible = P > 0; spread.scale.x = sw; spread.position.set(-L / 2 + heapR * .6 + sw / 2, -D + base / 2, 0);
+      // loader: shuttles from the pile to the spreading edge and back, working across the width
+      const edge = -L / 2 + heapR * .6 + sw, back = (Math.sin(t * 2.4) + 1) / 2;
+      ld.visible = tt > T1 * .7; ld.position.set(Math.max(-L / 2 + 3 * km, edge - back * Math.min(10 * km, sw)), -D + base, Math.sin(t * .8) * W * .3);
+    }, groups.base);
+    // vapor barrier: rolls of plastic laid in strips
+    sweeper('vapor', { L, W, y: yv - .03, band: W / 3, tool: plasticRoll(W / 3 - .4), trailM: groups.vapor.children[0].material, period: 8, hides: groups.vapor });
+    // finishing the new slab before any coating
+    sweeper('wash', { L, W, y: 0, band, tool: wand(0xf2f8ff), trailM: wetM(0x9d9a93), toolScale: k });
+    sweeper('primer', { L, W, y: 0, band, tool: wand(0xbfe3ff), trailM: primerM(), toolScale: k, hides: groups.primer });
+    if (groups.fill) { // crack fill: a caulk gun runs each saw cut joint in turn
+      const { joints, fillM } = groups.fill.userData, cg = new THREE.Group(), gun = caulkGun(); gun.scale.setScalar(k); cg.add(gun);
+      const strips = joints.map(([x1, z1, x2, z2]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .045, 1), fillM); m.position.y = .022; cg.add(m); return { m, x1, z1, x2, z2 }; });
+      const per = 1.6, total = strips.length * per;
+      actor('fill', cg, t => {
+        const tt = t % (total + 1.5);
+        strips.forEach((s, i) => {
+          const f = Math.max(0, Math.min(1, (tt - i * per) / per)), dx = s.x2 - s.x1, dz = s.z2 - s.z1;
+          s.m.visible = f > 0; s.m.scale.set(Math.max(.5, dx * f), 1, Math.max(.5, dz * f)); s.m.position.x = s.x1 + dx * f / 2; s.m.position.z = s.z1 + dz * f / 2;
+          if (f > 0 && f < 1) { gun.visible = true; gun.position.set(s.x1 + dx * f, 0, s.z1 + dz * f); gun.rotation.y = dx ? Math.PI : -Math.PI / 2; }
+        });
+        if (tt >= total) gun.visible = false;
+      }, groups.fill);
+    }
+  }
+  if (p.kind === 'coat') {
+    sweeper('wash', { L, W, y: coat, band, tool: wand(0xf2f8ff), trailM: wetM(SLAB.wet), toolScale: k });
+    sweeper('etch', { L, W, y: coat, band, tool: broom(), trailM: wetM(SLAB.etched), period: 7, jitter: .5, toolScale: k });
+    sweeper('primer', { L, W, y: coat, band, tool: wand(0xbfe3ff), trailM: primerM(), toolScale: k, hides: groups.primer });
+  }
   equipment(add, mesh, L, W, y + coat);
 
   for (const [k, g] of Object.entries(groups)) { g.visible = false; g.userData.base = g.position.y; world.add(g); }
@@ -192,6 +274,7 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 /* ---------- stepping ---------- */
 function drop(g) {
   g.visible = true;
+  if (g.userData.fade) { const m = g.userData.fade.material; m.opacity = 0; anims.push({ t0: performance.now(), dur: 1600, step: e => { m.opacity = e; } }); return; } // paint appears where it is
   if (g.userData.grow) { const m = g.children[0], h = m.geometry.parameters.height; anims.push({ t0: performance.now(), dur: 1400, step: e => { m.scale.y = Math.max(.01, e); m.position.y = h * e / 2; } }); return; }
   const y0 = g.userData.base, lift = 6;
   anims.push({ t0: performance.now(), dur: 900, step: e => { g.position.y = y0 + lift * (1 - e); } });
@@ -204,24 +287,24 @@ function show(st) {
   for (const [k, g] of Object.entries(groups)) {
     const i = at[k];
     if (k === 'grass') {
-      const keep = cur < at.dig;
-      if (keep) { g.visible = true; g.position.y = 0; }
-      else if (g.visible && prev >= 0 && prev < at.dig) anims.push({ t0: performance.now(), dur: 1000, step: e => { g.position.y = e * 10; if (e >= 1) g.visible = false; } });
-      else g.visible = false;
+      g.visible = cur <= at.dig; // the excavator takes it down during its step
+      if (cur < at.dig) { g.position.y = 0; g.scale.y = 1; if (g.userData.reset) g.userData.reset(); }
       continue;
     }
     if (i === undefined) { g.visible = false; continue; }
-    const on = g.userData.only ? cur === i : cur >= i;
-    if (on && !g.visible) { if (cur === i && prev !== -1) drop(g); else { g.visible = true; g.position.y = g.userData.base; if (g.userData.grow) { g.children[0].scale.y = 1; g.children[0].position.y = g.children[0].geometry.parameters.height / 2; } } }
+    const on = g.userData.only ? cur === i : g.userData.until ? cur >= i && cur <= at[g.userData.until] : cur >= i;
+    if (on && !g.visible) { if (cur === i && prev !== -1) drop(g); else { g.visible = true; if (g.userData.fade) g.userData.fade.material.opacity = 1; g.position.y = g.userData.base; if (g.userData.grow) { g.children[0].scale.y = 1; g.children[0].position.y = g.children[0].geometry.parameters.height / 2; } } }
     if (!on) g.visible = false;
   }
   if (roller) roller.visible = cur === at.compact;
   if (scene.userData.baseM) scene.userData.baseM.color.set(cur >= at.compact ? 0xd8d3ca : 0xffffff); // compacted base reads a touch darker and tighter
-    // new slab: wet after washing, lighter and matte after the etch
-  if (scene.userData.worn && scene.userData.worn.fresh) { const w = scene.userData.worn; w.wornM.color.set(cur >= at.etch ? 0xdcd9d2 : cur >= at.wash ? 0xa9a59d : 0xc4c1b9); w.worn.visible = cur < at.resurfacer; }
-  if (sweep) setSweep(cur === at.wash ? 'wash' : cur === at.etch ? 'etch' : cur === at.primer ? 'primer' : null);
-  if (groups.primer && cur === at.primer) groups.primer.visible = false; // the wand lays it down instead
-  else if (scene.userData.worn) { const w = scene.userData.worn; w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
+  // new slab: wet after washing, lighter and matte after the etch (during each step the tool's trail shows the change)
+  const w = scene.userData.worn;
+  if (w && w.fresh) { w.wornM.color.set(cur > at.etch ? SLAB.etched : cur > at.wash ? SLAB.wet : SLAB.dry); w.worn.visible = cur < at.resurfacer; }
+  else if (w) { w.wornM.opacity = cur >= at.clean ? .9 : .7; w.wornM.color.set(cur >= at.clean ? 0xe2e6e0 : 0xb8bdb5); w.crackM.color.set(cur >= at.cracks ? 0xe7e3da : 0x2b2a28); w.worn.visible = cur < at.resurfacer; }
+  // machines and tools only show on their own step; the layer they lay down grows under them
+  for (const a of actors) { const on = cur === at[a.key]; if (on && !a.obj.visible) a.t = 0; a.obj.visible = on; if (a.hides && on) a.hides.visible = false; if (on) a.tick(a.t); }
+
 }
 function equipment(add, mesh, L, W, top) {
   const S = CD.S, X = x => x - L / 2, Z = y => y - W / 2;
@@ -261,52 +344,88 @@ function equipment(add, mesh, L, W, top) {
   }
   if (g.children.length) add(g, 'equip');
 }
-/* ---------- prep tools on a new slab: pressure wash wand, acid etch broom, adhesion promoter wand ---------- */
+/* ---------- moving parts: machines and hand tools that play on their own step ---------- */
 const SLAB = { dry: 0xc4c1b9, wet: 0xa9a59d, etched: 0xdcd9d2 };
-function makeSweep(L, W, coat, mesh) {
-  const g = new THREE.Group(), steel = M({ color: 0x30343a, metalness: .5, roughness: .4 });
-  const stick = (len, r, m) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), m);
-  const wand = sprayCol => { // lance angled down to a nozzle, with a fan of spray under it
-    const w = new THREE.Group(), lance = stick(4.2, .06, steel); lance.position.set(-1.2, 3.3, 0); lance.rotation.z = .62; w.add(lance);
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(.6, .35, .2), M({ color: 0xF2C230 })); gun.position.set(-2.45, 5, 0); gun.rotation.z = .62; w.add(gun);
-    const spray = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.6, 20, 1, true), M({ color: sprayCol, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false, emissive: sprayCol, emissiveIntensity: .25 }));
-    spray.position.set(0, .8, 0); w.add(spray); w.userData.spray = spray; return w;
-  };
-  const broom = () => { // push broom: angled handle, wide head, stiff bristles
-    const b = new THREE.Group(), h = stick(5.5, .07, M({ color: 0x8a6a45 })); h.position.set(-1.9, 2.3, 0); h.rotation.z = .9; b.add(h);
-    const hd = new THREE.Mesh(new THREE.BoxGeometry(.5, .35, 3), M({ color: 0x6b4b2a })); hd.position.y = .55; b.add(hd);
-    const br = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, 2.9), M({ color: 0x1d1f22, roughness: 1 })); br.position.y = .2; b.add(br);
-    return b;
-  };
-  const tools = { wash: wand(0xf2f8ff), etch: broom(), primer: wand(0xbfe3ff) };
-  const k = Math.max(1.6, Math.max(L, W) / 32); // drawn a bit bigger than life so it reads at this distance
-  for (const t of Object.values(tools)) { t.scale.setScalar(k); t.visible = false; t.traverse(o => { o.castShadow = true; }); g.add(t); }
-  const trailM = M({ color: SLAB.wet, roughness: .9, transparent: true, opacity: 1 });
+const steelM = () => M({ color: 0x30343a, metalness: .5, roughness: .4 }), yellow = () => M({ color: 0xF2B705, roughness: .55 });
+const bx = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; return o; };
+const cyl = (r, len, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), m); o.castShadow = true; return o; };
+const ease = u => u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+function actor(key, obj, tick, hides) { obj.visible = false; world.add(obj); const a = { key, obj, tick, hides, t: 0 }; actors.push(a); return a; }
+
+// hand tools, drawn a bit bigger than life so they read at this distance
+function wand(sprayCol) {
+  const w = new THREE.Group(), st = steelM(), lance = cyl(.06, 4.2, st); lance.position.set(-1.2, 3.3, 0); lance.rotation.z = .62; w.add(lance);
+  const gun = bx(.6, .35, .2, M({ color: 0xF2C230 }), -2.45, 5, 0); gun.rotation.z = .62; w.add(gun);
+  const spray = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.6, 20, 1, true), M({ color: sprayCol, transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false, emissive: sprayCol, emissiveIntensity: .25 }));
+  spray.position.y = .8; w.add(spray); w.userData.spray = spray; return w;
+}
+function broom() {
+  const b = new THREE.Group(), h = cyl(.07, 5.5, M({ color: 0x8a6a45 })); h.position.set(-1.9, 2.3, 0); h.rotation.z = .9; b.add(h);
+  b.add(bx(.5, .35, 3, M({ color: 0x6b4b2a }), 0, .55, 0)); b.add(bx(.4, .4, 2.9, M({ color: 0x1d1f22, roughness: 1 }), 0, .2, 0));
+  return b;
+}
+function caulkGun() { // tube on a frame, nozzle down at the joint
+  const g = new THREE.Group(), tube = cyl(.22, 1.6, M({ color: 0xe9e6df })); tube.rotation.z = .9; tube.position.set(-.75, 1, 0); g.add(tube);
+  const fr = bx(1.9, .08, .08, steelM(), -.8, 1.25, 0); fr.rotation.z = .9; g.add(fr);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.12, .5, 8), M({ color: 0xe9e6df })); tip.rotation.z = Math.PI + .9; tip.position.set(-.05, .25, 0); g.add(tip);
+  const h = bx(.12, .7, .25, M({ color: 0x1d1f22 }), -1.4, 1.55, 0); g.add(h);
+  return g;
+}
+function plasticRoll(len) { // a roll of vapor barrier, axis across the strip
+  const r = new THREE.Group(), c = cyl(.9, len, M({ color: 0xcfe2f7, roughness: .25, metalness: .1 })); c.rotation.x = Math.PI / 2; c.position.y = .9; r.add(c); r.userData.spin = c; return r;
+}
+/* A tool that works the court in rows, laying down a trail of whatever it leaves behind. */
+function sweeper(key, { L, W, y, band, tool, trailM, period = 9, jitter = 0, toolScale = 1, hides }) {
+  const g = new THREE.Group(), rows = Math.ceil(W / band);
+  tool.scale.setScalar(toolScale); g.add(tool);
   const done = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), trailM), part = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), trailM);
-  for (const m of [done, part]) { m.rotation.x = -Math.PI / 2; m.position.y = coat + .03; m.receiveShadow = true; m.visible = false; g.add(m); }
-  world.add(g);
-  return { tools, tool: null, kind: null, trailM, done, part, L, W, coat, t: 0, band: Math.max(3, W / 6) };
+  for (const m of [done, part]) { m.rotation.x = -Math.PI / 2; m.position.y = y + .03; m.receiveShadow = true; g.add(m); }
+  return actor(key, g, t => {
+    const u = (t / period) % 1.15, prog = Math.min(1, u) * rows, row = Math.min(rows - 1, Math.floor(prog)), f = u >= 1 ? 1 : prog - row;
+    const dir = row % 2 ? -1 : 1, x = dir > 0 ? -L / 2 + f * L : L / 2 - f * L, zDone = Math.min(W, row * band), bh = Math.min(band, W - zDone);
+    tool.visible = u < 1;
+    tool.position.set(x + (jitter ? Math.sin(t * 37) * jitter : 0), y, -W / 2 + zDone + bh / 2 + (jitter ? 0 : Math.sin(t * 13) * .5));
+    tool.rotation.y = dir > 0 ? Math.PI : 0;
+    if (tool.userData.spray) tool.userData.spray.material.opacity = .55 + Math.random() * .25;
+    if (tool.userData.spin) tool.userData.spin.rotation.y = -x / .9;
+    done.visible = zDone > 0; done.scale.set(L, Math.max(.01, zDone), 1); done.position.z = -W / 2 + zDone / 2;
+    const pw = Math.max(.01, f * L); part.visible = u < 1 && bh > 0;
+    part.scale.set(pw, bh, 1); part.position.set(dir > 0 ? -L / 2 + pw / 2 : L / 2 - pw / 2, part.position.y, -W / 2 + zDone + bh / 2);
+    if (u >= 1) { done.scale.set(L, W, 1); done.position.z = 0; done.visible = true; }
+  }, hides);
 }
-function setSweep(kind) {
-  const s = sweep, same = s.kind === kind;
-  s.kind = kind; if (!same) s.t = 0;
-  for (const [k, t] of Object.entries(s.tools)) t.visible = k === kind;
-  s.tool = kind ? s.tools[kind] : null; s.done.visible = s.part.visible = !!kind;
-  if (kind) { s.trailM.color.set({ wash: SLAB.wet, etch: SLAB.etched, primer: 0xd4e4ee }[kind]); s.trailM.opacity = kind === 'primer' ? .8 : 1; s.trailM.roughness = kind === 'primer' ? .3 : .9; }
-  const w = scene.userData.worn; // the slab shows the step before until the tool covers it
-  if (w && w.fresh && kind) w.wornM.color.set({ wash: SLAB.dry, etch: SLAB.wet, primer: SLAB.etched }[kind]);
+function excavator() { // tracks, a cab that swings, boom, stick and bucket
+  const ex = new THREE.Group(), dark = M({ color: 0x1d2024 }), yl = yellow();
+  ex.add(bx(9, 1.6, 2, dark, 0, .8, -3)); ex.add(bx(9, 1.6, 2, dark, 0, .8, 3));
+  const turret = new THREE.Group(); turret.position.y = 1.8; ex.add(turret);
+  turret.add(bx(7, 2.2, 7, yl, -1, 1.1, 0)); turret.add(bx(3.4, 3.4, 3, yl, 1, 3.3, -1.8));
+  turret.add(bx(3.2, 2.6, .1, M({ color: 0x9fc4dd, transparent: true, opacity: .7 }), 1.05, 3.5, -.25));
+  const boom = new THREE.Group(); boom.position.set(2.6, 2.4, 1.2); turret.add(boom);
+  boom.add(bx(9, 1.5, 1.2, yl, 4.5, 0, 0));
+  const stick = new THREE.Group(); stick.position.x = 9; boom.add(stick);
+  stick.add(bx(6.5, 1.1, 1, yl, 3.25, 0, 0));
+  const bucket = new THREE.Group(); bucket.position.x = 6.5; stick.add(bucket);
+  bucket.add(bx(2.2, 2.4, 3.2, dark, .5, -.9, 0));
+  const load = bx(1.4, .9, 2.2, M({ color: 0x6b4b31 }), .4, -.2, 0); bucket.add(load);
+  ex.userData = { turret, boom, stick, bucket, load };
+  return ex;
 }
-function moveSweep(dt) {
-  const s = sweep, { L, W, band } = s, rows = Math.ceil(W / band), fast = s.kind === 'etch';
-  s.t += dt / (fast ? 7 : 9); const u = s.t % 1.15; // sweep the whole court, then hold a moment and start over
-  const prog = Math.min(1, u) * rows, row = Math.min(rows - 1, Math.floor(prog)), f = u >= 1 ? 1 : prog - row;
-  const dir = row % 2 ? -1 : 1, x = dir > 0 ? -L / 2 + f * L : L / 2 - f * L, zDone = Math.min(W, row * band), z = -W / 2 + zDone + band / 2;
-  s.tool.position.set(x + (fast ? Math.sin(s.t * 260) * .5 : 0), s.coat, Math.min(W / 2 - band / 2, z) + (fast ? 0 : Math.sin(s.t * 90) * .5));
-  s.tool.rotation.y = dir > 0 ? Math.PI : 0;
-  if (s.tool.userData.spray) s.tool.userData.spray.material.opacity = .55 + Math.random() * .25;
-  s.done.visible = zDone > 0; s.done.scale.set(L, Math.max(.01, zDone), 1); s.done.position.set(0, s.done.position.y, -W / 2 + zDone / 2);
-  const pw = Math.max(.01, f * L), bh = Math.min(band, W - zDone); s.part.visible = u < 1 && bh > 0;
-  s.part.scale.set(pw, bh, 1); s.part.position.set(dir > 0 ? -L / 2 + pw / 2 : L / 2 - pw / 2, s.part.position.y, -W / 2 + zDone + bh / 2);
-  if (u >= 1) { s.done.scale.set(L, W, 1); s.done.position.z = 0; s.done.visible = true; }
+function dumpTruck() {
+  const t = new THREE.Group(), dark = M({ color: 0x1d2024 }), red = M({ color: 0xc8102e, roughness: .5 });
+  t.add(bx(5, 4.5, 7, red, 8.5, 3.6, 0)); t.add(bx(2, 2, 6.6, M({ color: 0x9fc4dd }), 10, 4.8, 0));
+  t.add(bx(15, 1, 6, dark, 3, 1.8, 0));
+  for (const x of [-2.5, 0, 8.5]) for (const z of [-3, 3]) { const wh = cyl(1.3, .9, dark); wh.rotation.x = Math.PI / 2; wh.position.set(x, 1.3, z); t.add(wh); }
+  const bed = new THREE.Group(); bed.position.set(-4, 2.4, 0); t.add(bed); // hinged at the back
+  bed.add(bx(11, 3.6, 7, M({ color: 0x8b9096, metalness: .4, roughness: .5 }), 5.5, 1.8, 0));
+  bed.add(bx(10.6, .9, 6.6, M({ color: 0xa7a095 }), 5.5, 3.3, 0));
+  t.userData = { bed };
+  return t;
+}
+function loader() { // compact track loader with a bucket that spreads the gravel
+  const l = new THREE.Group(), dark = M({ color: 0x1d2024 }), yl = yellow();
+  l.add(bx(5.5, 1.4, 1.3, dark, 0, .7, -2)); l.add(bx(5.5, 1.4, 1.3, dark, 0, .7, 2));
+  l.add(bx(5, 3.2, 3.4, yl, -.4, 2.6, 0)); l.add(bx(2.4, 2.4, 3, M({ color: 0x2b2f35, transparent: true, opacity: .8 }), .4, 3.4, 0));
+  l.add(bx(1.2, 1.5, 5.4, dark, 3.4, .8, 0));
+  return l;
 }
 window.CDB3 = { init, show };

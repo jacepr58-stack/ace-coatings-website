@@ -51,16 +51,20 @@ function steps(p) {
   ];
   return [
     ['grass', 'Your yard', `This is the spot for your ${CD.S.slab.l} x ${CD.S.slab.w} ft court. We stake out the corners and check the grade first.`],
-    ['dig', 'Excavation', 'We dig out the grass, roots and topsoil so the court sits on solid ground.'],
-    ['base', 'Road base', 'Crushed gravel road base goes in and gets graded flat. It gives the slab a firm bed that drains.'],
+    ['dig', 'Excavation', 'An excavator digs out the grass, roots and topsoil so the court sits on solid ground.'],
+    ['base', 'Road base', 'A dump truck brings in crushed gravel road base, and a loader spreads it out flat. It gives the slab a firm bed that drains.'],
     ['compact', 'Compaction', 'A roller compacts the road base so it is rock hard and will not settle under the slab later.'],
-    ['vapor', 'Vapor barrier', 'A plastic sheet keeps ground moisture from pushing up through the concrete, which is what makes court coatings bubble and peel.'],
+    ['vapor', 'Vapor barrier', 'Rolls of heavy plastic go down over the base. The plastic keeps ground moisture from pushing up through the concrete, which is what makes court coatings bubble and peel.'],
     rebar ? ['steel', 'Rebar grid', 'A grid of steel rebar sits on chairs so it ends up in the middle of the slab, where it does the most good.']
       : ['steel', 'Post-tension cables', 'Steel cables run both directions across the slab, with anchors at every edge.'],
-    ['pour', 'Concrete pour', `We pour ${CDE.thickOf(p)} inches of concrete, then float and finish it flat and smooth.`],
+    ['forms', 'Form boards', 'We frame the pad with boards staked around the edge. They hold the concrete in and set the exact size and height of your court.'],
+    ['pour', 'Concrete pour', `We pour ${CDE.thickOf(p)} inches of concrete inside the forms, then float and finish it flat and smooth. The forms come off once it sets.`],
     rebar ? ['cuts', 'Saw cuts', 'Concrete always cracks a little as it shrinks. Saw cuts tell it where to crack, in straight lines, instead of random ones across your court.']
       : ['stress', 'Stressing the cables', 'Once the concrete is strong enough, the cables are pulled tight. That squeezes the whole slab together, so it needs no saw cuts and fights cracking for years.'],
-    ['resurfacer', 'Acrylic resurfacer', 'After the slab cures, a sand-filled acrylic layer fills the pores and gives the color coats an even base.'],
+    ['wash', 'Pressure wash', 'Once the slab has cured, we pressure wash the entire court to take off curing compound, dust and dirt.'],
+    ...(rebar ? [['fill', 'Crack fill', 'We fill every saw cut joint with crack filler, so the joints stay sealed and do not telegraph through the coating.']] : []),
+    ['primer', 'Adhesion promoter', 'A coat of adhesion promoter goes down first, so every layer after it bonds tight to the new slab.'],
+    ['resurfacer', 'Acrylic resurfacer', 'A sand-filled acrylic layer fills the pores and gives the color coats an even base.'],
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.' + (equip().length ? '' : ' Then it is game time.')],
@@ -181,7 +185,7 @@ async function refreshTex() {
   if (key === texKey) return; texKey = key;
   try {
     const logos = CD.S.items.some(i => i.type === 'logo');
-    const [a, b, c] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(10, false, true), logos ? CD.flatTexture(10) : null]);
+    const [a, b, c] = await Promise.all([CD.flatTexture(8, true, true), CD.flatTexture(16, false, true), logos ? CD.flatTexture(16) : null]);
     tex = { color: a.toDataURL('image/png'), full: b.toDataURL('image/png') }; texC = { color: a, full: b, logo: c }; texN++;
   } catch (e) { tex = { color: '', full: '' }; texC = {}; }
   draw();
