@@ -100,7 +100,7 @@ INDEX = [
     ("keeps the court from heaving through Utah freeze and thaw.",
      "keeps the court from cracking as the ground shifts through wet winters and hot, humid summers."),
     ("Real photos from our Utah crews.", "Real photos from our crews."),
-    ("<h2>Recent Utah courts.</h2>", "<h2>Recent courts.</h2>" if not HAS_PHOTOS else "<h2>Recent North Carolina courts.</h2>"),
+    ("<h2>Recent Utah courts.</h2>", "<h2>Recent courts.</h2>" if not HAS_PHOTOS else "<h2>Recent Ace courts.</h2>"),
     ('      <button class="chip" aria-pressed="false" data-f="build">Behind the scenes</button>\n', ""),
     ("<b>Based</b><span>Spanish Fork, serving all of Utah</span>", "<b>Based</b><span>Wilmington, serving all of North Carolina</span>"),
     ('placeholder="e.g. Lehi or 84043"', 'placeholder="e.g. Raleigh or 28405"'),

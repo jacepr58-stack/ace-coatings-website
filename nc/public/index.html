@@ -506,12 +506,13 @@ footer{background:#0B1729;color:#A9B8CE;padding-block:48px 110px;font-size:.92re
   <div class="wrap">
     <div class="sec-head">
       <span class="eyebrow">Our work</span>
-      <h2>Recent North Carolina courts.</h2>
+      <h2>Recent Ace courts.</h2>
     </div>
     <div class="filters" id="filters">
       <button class="chip" aria-pressed="true" data-f="all">All</button>
       <button class="chip" aria-pressed="false" data-f="pickle">Pickleball</button>
       <button class="chip" aria-pressed="false" data-f="multi">Multi-use</button>
+      <button class="chip" aria-pressed="false" data-f="air">From above</button>
     </div>
     <div class="grid" id="grid"></div>
     <div class="more-row gal-more"><span id="galCount"></span><button class="btn btn-line" id="moreGal">Show more photos</button></div>
@@ -778,7 +779,28 @@ const G=[
  ["nc-12", "Freshly coated park basketball court with new lines", "multi"],
  ["nc-13", "Crew member cutting in a court edge under the pines", "build"],
  ["nc-14", "Crew member squeegeeing a coat on a tennis court", "build"],
- ["nc-15", "Crew rolling a light blue color coat on an indoor court", "build"]];
+ ["nc-15", "Crew rolling a light blue color coat on an indoor court", "build"],
+ ["nc-17", "Overhead view of a gray and turquoise court with a basketball hoop", "multi air"],
+ ["nc-18", "Blue and green tennis court with pickleball lines", "pickle multi"],
+ ["nc-19", "Backyard pickleball court with a basketball hoop", "multi"],
+ ["nc-20", "Gray court with two red pickleball courts and hoops", "multi"],
+ ["nc-21", "Navy and gray pickleball court beside a red shed", "pickle"],
+ ["nc-22", "Overhead view of a blue pickleball court beside a pool", "pickle air"],
+ ["nc-23", "Red and gray multi-use court with lights", "multi"],
+ ["nc-24", "Blue and green court with pickleball lines at dusk", "pickle"],
+ ["nc-25", "Apartment community court with basketball and pickleball", "multi"],
+ ["nc-26", "Overhead view of a blue and gray pickleball court", "pickle air"],
+ ["nc-27", "Long blue and green backyard pickleball court", "pickle"],
+ ["nc-28", "Blue and gray court with pickleball lines and a hoop", "multi"],
+ ["nc-29", "Overhead view of a red and green tennis court", "air"],
+ ["nc-30", "Navy basketball court with a custom center logo", "multi"],
+ ["nc-31", "Light blue pickleball court with a court light", "pickle"],
+ ["nc-32", "Fenced pickleball courts at an apartment community", "pickle"],
+ ["nc-33", "New blue and green pickleball court", "pickle"],
+ ["nc-34", "Blue pickleball court with a rock border", "pickle"],
+ ["nc-35", "New pickleball net on a blue and green court", "pickle"],
+ ["nc-36", "Green pickleball court on a new slab", "pickle"],
+ ["nc-37", "Blue pickleball court along a backyard fence", "pickle"]];
 const grid=$('#grid');
 G.forEach(([f,cap,tags])=>{const b=document.createElement('button');b.className='tile';b.dataset.tags=tags;b.innerHTML=`<img src="/img/t/${f}.jpg" alt="${cap}" loading="lazy" decoding="async"><span class="t">${tags.includes('build')?'In progress':tags.includes('multi')?'Multi-use':'Pickleball'}</span>`;b.onclick=()=>{$('#lbImg').src=`/img/${f}.jpg`;$('#lbImg').alt=cap;$('#lbCap').textContent=cap;$('#lb').showModal()};grid.appendChild(b)});
 let galF='all',galN=16;
