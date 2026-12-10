@@ -12,7 +12,7 @@ Then commit `nc/`. The script stops with a clear message if a swap no longer mat
 
 - Contact: 910-616-1709 (Google profile number), info@acecoatingsnceast.com (acecoatingsnc.com has no email), based in Wilmington, serving all of North Carolina. Instagram acecoatings.nc.
 - Reviews: Google profile "Ace Coatings North Carolina" (5.0, 26 reviews, Dec 2026). 19 of them in `tools/reviews.json`; left out one with the banned phrase, a few one-liners, and owner-reply or family-name ones.
-- Photos: PLACEHOLDER. Still the Utah photos until the NC set arrives. Add them as `public/img/nc-NN.jpg` (+ thumbnails in `public/img/t/`), list them in `tools/gallery.json`, and point `PHOTO_SLOTS` in the build script at them.
+- Photos: `public/img/nc-NN.jpg` (+ thumbnails in `public/img/t/`), 7 photos from Matt's set (Dec 2026), location data stripped. Captions and filters in `tools/gallery.json`. Two photos in that zip (IMG_5168 and the Aug 22, 2025 drone shot) show Utah mountains and were left out. The "how we build" dig/pour/mix photos are Utah crew shots.
 - City pages: 41 cities in 8 areas (Wilmington and the Cape Fear coast, Crystal Coast, eastern NC, the Triangle, Sandhills, Charlotte, the Triad, Asheville and the mountains) at `/locations/<city>-nc`, from `tools/cities.py`.
 - `public/_redirects` sends the old GoHighLevel page addresses (/home, /court-resurfacing, /contact-us, /post/..., etc.) to the new pages, in case acecoatingsnceast.com is later pointed here.
 - Not included: blog, Areas we serve map, analytics (`public/js/track.js` is an empty stub).

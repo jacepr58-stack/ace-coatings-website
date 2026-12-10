@@ -123,11 +123,11 @@ else:
 # Photo slots on the homepage: Utah image -> (NC image, alt). Fill in once
 # the NC photos are in nc/public/img/nc-NN.jpg.
 PHOTO_SLOTS = {
-    "/img/ig-1-full-build-navy.jpg": ("/img/nc-03.jpg", "Navy and blue pickleball court with a red kitchen"),  # share image
-    "/img/dsc02132.jpg": ("/img/nc-09.jpg", "Freshly coated blue pickleball court on a green surround"),        # resurfacing card
-    "/img/ig-3-gray-on-gray.jpg": ("/img/nc-05.jpg", "Light blue and gray pickleball court"),                  # coating card
-    "/img/air-14.jpg": ("/img/nc-01.jpg", "Maroon, green and blue court from above"),                         # signature card
-    "/img/dsc02126.jpg": ("/img/nc-04.jpg", "Crisp white lines on a purple and gray basketball court"),      # Stripe and play step
+    "/img/ig-1-full-build-navy.jpg": ("/img/nc-02.jpg", "Freshly lined tennis and pickleball court in blue and green"),  # share image
+    "/img/dsc02132.jpg": ("/img/nc-06.jpg", "Crew rolling color coats on an indoor court"),                        # resurfacing card
+    "/img/ig-3-gray-on-gray.jpg": ("/img/nc-03.jpg", "Indoor pickleball courts in navy and light blue"),           # coating card
+    "/img/air-14.jpg": ("/img/nc-01.jpg", "Green and blue tennis court with pickleball lines"),                     # signature card
+    "/img/dsc02126.jpg": ("/img/nc-04.jpg", "Row of indoor pickleball courts with new nets"),                       # Stripe and play step
 }
 OG_IMAGE = "/img/ig-1-full-build-navy.jpg"
 
@@ -215,6 +215,8 @@ def build_index(gallery, reviews):
         if n != 1:
             raise SystemExit("[index] reviews section not found")
     t = photos(t)
+    if HAS_PHOTOS and not any("air" in g[2].split() for g in gallery):
+        t = swap(t, [('      <button class="chip" aria-pressed="false" data-f="air">From above</button>\n', "")], "index")
     t, n = re.subn(r"const G=\[.*?\]\];", lambda m: "const G=" + js_array(gallery) + ";", t, count=1, flags=re.S)
     if n != 1:
         raise SystemExit("[index] gallery array not found")
