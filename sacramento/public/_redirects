@@ -1,0 +1,11 @@
+# Old GoHighLevel page addresses -> the new site (301 keeps Google rankings).
+/home                  /                          301
+/court-surfacing       /#services                 301
+/court-construction    /#services                 301
+/court-resurfacing     /#services                 301
+/about                 /#process                  301
+/contact-us            /#estimate                 301
+/privacy-and-policy    /privacy                   301
+/privacy-policy        /privacy                   301
+/blogs                 /locations/                301
+/post/*                /locations/sacramento-ca   301
