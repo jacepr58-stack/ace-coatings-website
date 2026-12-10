@@ -770,7 +770,15 @@ const G=[
  ["nc-04", "Row of indoor pickleball courts with new nets", "pickle"],
  ["nc-05", "Indoor pickleball facility mid-coating", "build"],
  ["nc-06", "Crew rolling color coats on an indoor court", "build"],
- ["nc-07", "Squeegeeing the first coat on bare concrete", "build"]];
+ ["nc-07", "Squeegeeing the first coat on bare concrete", "build"],
+ ["nc-08", "Blue pickleball court with green borders and a basketball hoop", "pickle multi"],
+ ["nc-09", "Blue and green tennis courts with pickleball lines under tall pines", "pickle multi"],
+ ["nc-10", "Before and after: worn tennis court resurfaced in blue and green", "multi"],
+ ["nc-11", "Before and after: faded park basketball court restriped", "multi"],
+ ["nc-12", "Freshly coated park basketball court with new lines", "multi"],
+ ["nc-13", "Crew member cutting in a court edge under the pines", "build"],
+ ["nc-14", "Crew member squeegeeing a coat on a tennis court", "build"],
+ ["nc-15", "Crew rolling a light blue color coat on an indoor court", "build"]];
 const grid=$('#grid');
 G.forEach(([f,cap,tags])=>{const b=document.createElement('button');b.className='tile';b.dataset.tags=tags;b.innerHTML=`<img src="/img/t/${f}.jpg" alt="${cap}" loading="lazy" decoding="async"><span class="t">${tags.includes('build')?'In progress':tags.includes('multi')?'Multi-use':'Pickleball'}</span>`;b.onclick=()=>{$('#lbImg').src=`/img/${f}.jpg`;$('#lbImg').alt=cap;$('#lbCap').textContent=cap;$('#lb').showModal()};grid.appendChild(b)});
 let galF='all',galN=16;
