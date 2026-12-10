@@ -1,0 +1,16 @@
+{
+  // Cloudflare Workers config for the North Carolina site (acecoatingsnc.com).
+  // In Cloudflare, this Worker is imported from the same GitHub repo with Root directory = nc.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ace-coatings-nc",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  // Branch builds run `npx wrangler preview`, which needs this block (it can stay empty).
+  "previews": {}
+}
