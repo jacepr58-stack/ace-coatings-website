@@ -129,7 +129,7 @@ async function build() {
       world.add(g);
     }
     if ((it.type === 'pickleball' || it.type === 'tennis') && it.net) {
-      const half = it.type === 'tennis' ? 21 : 11, h = it.type === 'tennis' ? 3.3 : 3;
+      const half = CD.netHalf(it), h = it.type === 'tennis' ? 3.3 : 3;
       const g = new THREE.Group(); g.position.copy(P(it.x, it.y, .34)); g.rotation.y = -deg(it.rot || 0);
       const nt = netTexture(); nt.repeat.set(half * 2 / .25, h / .25);
       const n = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, h - .3), new THREE.MeshBasicMaterial({ map: nt, transparent: true, opacity: .55, side: THREE.DoubleSide, alphaTest: .05 }));
