@@ -315,7 +315,7 @@ function equipment(add, mesh, L, W, top) {
   const panel = (x1, z1, x2, z2, h0, h1, m) => { const len = Math.hypot(x2 - x1, z2 - z1), p = mesh(new THREE.PlaneGeometry(len, h1 - h0), m, (x1 + x2) / 2, top + (h0 + h1) / 2, (z1 + z2) / 2); p.rotation.y = -Math.atan2(z2 - z1, x2 - x1); g.add(p); };
   for (const it of S.items) {
     if ((it.type === 'pickleball' || it.type === 'tennis') && it.net) { // posts and net across the middle
-      const half = it.type === 'tennis' ? 21 : 11, h = it.type === 'tennis' ? 3.5 : 3, r = (it.rot || 0) * Math.PI / 180, ux = -Math.sin(r), uz = Math.cos(r);
+      const half = CD.netHalf(it), h = it.type === 'tennis' ? 3.5 : 3, r = (it.rot || 0) * Math.PI / 180, ux = -Math.sin(r), uz = Math.cos(r);
       const a = [X(it.x) - ux * half, Z(it.y) - uz * half], b = [X(it.x) + ux * half, Z(it.y) + uz * half];
       post(a[0], a[1], h + .2); post(b[0], b[1], h + .2);
       panel(a[0], a[1], b[0], b[1], .15, h - .2, netM); panel(a[0], a[1], b[0], b[1], h - .2, h, white);

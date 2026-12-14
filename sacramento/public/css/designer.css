@@ -106,6 +106,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 .cd-colors.warn{background:#fff4e0;color:#8a5200}
 .cd-more{margin-top:8px;font-size:.85rem}
 .cd-more summary{cursor:pointer;color:var(--muted);font-weight:700;margin-bottom:6px}
+.cd-pbsize .cd-num{display:flex;justify-content:space-between;margin:0 0 8px}.cd-pbsize .cd-num input{width:84px;flex:none;margin-left:auto}
 .cd-onopts .cd-seg{gap:4px}
 .cd-onopts .cd-seg button{border:0;padding:9px 12px;box-shadow:0 4px 14px -6px rgba(0,0,0,.5)}
 .cd-onopts .cd-seg button[aria-pressed="true"]{background:#FFD866;color:#1a1300}

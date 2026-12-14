@@ -85,6 +85,22 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const ftin = v => { const f = Math.floor(v + 1e-6), i = Math.round((v - f) * 12); return i ? `${f}' ${i}"` : `${f}'`; };
 const strokeOf = c => c === 'ghost' ? 'rgba(255,255,255,.34)' : c;
 const fenceLen = f => Math.hypot(f.x2 - f.x, f.y2 - f.y);
+/* pickleball size: standard is 20 x 44 with a 7 ft kitchen; smaller backyards can shrink it */
+const PB_STD = { pl: 44, pw: 20, nvz: 7, singles: false };
+const PB_SIZES = { std: ['Full 20 x 44', { pl: 44, pw: 20, nvz: 7, singles: false }], short: ['Shorter baseline', { pl: 34, pw: 20, nvz: 7, singles: false }], singles: ['Singles 10 x 44', { pl: 44, pw: 10, nvz: 7, singles: true }] };
+function pbDims(it) { const L = it.pl || 44, W = it.pw || 20; return { L, W, K: Math.min(it.nvz || 7, L / 2 - 1), singles: !!it.singles }; }
+function pbSize(it) { const d = pbDims(it); const k = Object.keys(PB_SIZES).find(k => { const o = PB_SIZES[k][1]; return o.pl === d.L && o.pw === d.W && o.nvz === d.K && o.singles === d.singles; }); return k || 'custom'; }
+const isStdPB = it => pbSize(it) === 'std';
+function netHalf(it) { return it.type === 'tennis' ? 21 : pbDims(it).W / 2 + 1; } // posts sit 1 ft outside the sidelines
+function pbRoom(it) { const r = ((it.rot || 0) % 180 + 180) % 180; return r === 90 ? [S.slab.w, S.slab.l] : [S.slab.l, S.slab.w]; } // slab room along the court's length, width
+function pbFit(it) { // shrink the lines to fit the slab: 3 ft behind each baseline, 2 ft past each sideline, kitchen stays 7 ft unless the court gets very short
+  const [a, b] = pbRoom(it), fl = v => Math.floor(v * 2) / 2;
+  it.pl = clamp(fl(a - 6), 16, 44); it.pw = clamp(fl(b - 4), 8, 20);
+  it.nvz = it.pl / 2 >= 13 ? 7 : clamp(r2(it.pl / 2 * 7 / 22), 3, 7);
+  if (it.pw <= 12) it.singles = true;
+  it.x = S.slab.l / 2; it.y = S.slab.w / 2;
+}
+const pbFits = it => { const [a, b] = pbRoom(it), d = pbDims(it); return a >= d.L + 2 && b >= d.W + 2; };
 
 function hoopFacing(h) { // inward: perpendicular to the nearest slab edge
   const { l, w } = S.slab;
@@ -132,7 +148,7 @@ function paintColors() { // distinct paint colors on the slab (lines don't count
 }
 function bbox(it) { // local bbox [x,y,w,h]
   switch (it.type) {
-    case 'pickleball': return [-22.5, -11.5, 45, 23];
+    case 'pickleball': { const { L, W } = pbDims(it), n = W / 2 + 1.5; return [-L / 2 - .5, -n, L + 1, 2 * n]; }
     case 'tennis': return [-39.5, -21.5, 79, 43];
     case 'basket': { const R = ARC[it.arc][0]; const len = it.ext === 'full' ? it.len : Math.max(25.5, 5.25 + R + .5); return [-.5, -R - .5, len + 1, 2 * R + 1]; }
     case 'hoop': { const bw = BB[it.bb]; return [-1.2, -bw / 2 - .6, 6.8, bw + 1.2]; }
@@ -151,7 +167,7 @@ function xf(it) {
 }
 
 function fillSVG(it) {
-  if (it.type === 'pickleball' && it.fill) return `<g transform="${xf(it)}"><rect x="-22" y="-10" width="44" height="20" fill="${it.color}"/><rect x="-7" y="-10" width="14" height="20" fill="${kitchenColor(it)}"/></g>`;
+  if (it.type === 'pickleball' && it.fill) { const { L, W, K } = pbDims(it); return `<g transform="${xf(it)}"><rect x="${-L / 2}" y="${-W / 2}" width="${L}" height="${W}" fill="${it.color}"/><rect x="${-K}" y="${-W / 2}" width="${2 * K}" height="${W}" fill="${kitchenColor(it)}"/></g>`; }
   if (it.type === 'tennis' && it.fill) return `<g transform="${xf(it)}"><rect x="-39" y="-18" width="78" height="36" fill="${it.color}"/></g>`;
   if (it.type === 'basket' && (it.three || (it.key && it.pkg !== 'basic'))) {
     const R = ARC[it.arc][0];
@@ -180,7 +196,7 @@ function basketEnd(it) { // one end, local coords, baseline at x=0, court toward
 function linesSVG(it) {
   const st = strokeOf(it.line);
   const g = (inner, w = .17) => `<g transform="${xf(it)}" fill="none" stroke="${st}" stroke-width="${w}" color="${st}" stroke-linecap="square">${inner}</g>`;
-  if (it.type === 'pickleball') return g(`<rect x="-22" y="-10" width="44" height="20"/><path d="M-7 -10V10M7 -10V10M-22 0H-7M7 0H22"/>`);
+  if (it.type === 'pickleball') { const { L, W, K, singles } = pbDims(it), h = L / 2, v = W / 2; return g(`<rect x="${-h}" y="${-v}" width="${L}" height="${W}"/><path d="M${-K} ${-v}V${v}M${K} ${-v}V${v}${singles ? '' : `M${-h} 0H${-K}M${K} 0H${h}`}"/>`); }
   if (it.type === 'tennis') return g(`<rect x="-39" y="-18" width="78" height="36"/><path d="M-39 -13.5H39M-39 13.5H39M-21 -13.5V13.5M21 -13.5V13.5M-21 0H21M-39 0H-38.6M39 0H38.6"/>`);
   const num = (x, y, t, fs = 1.1) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="${st}" stroke="none" font-family="system-ui,sans-serif" font-weight="700">${t}</text>`;
   if (it.type === 'foursquare') return g(`<rect x="-8" y="-8" width="16" height="16"/><path d="M0 -8V8M-8 0H8"/>`); // 16 x 16 ft, four 8 ft squares
@@ -212,7 +228,7 @@ function linesSVG(it) {
 }
 function netSVG(it) {
   if (!it.net) return '';
-  const p = it.type === 'tennis' ? 21 : 11;
+  const p = netHalf(it);
   return `<g transform="${xf(it)}"><path d="M0 ${-p}V${p}" stroke="#0B1729" stroke-width=".35" stroke-dasharray=".5 .3"/><circle cy="${-p}" r=".45" fill="#0B1729"/><circle cy="${p}" r=".45" fill="#0B1729"/></g>`;
 }
 function fenceSVG(f) {
@@ -315,13 +331,13 @@ function render(keepPanel) {
   s += `<g class="cd-hits">`;
   const mh = 34 / PPF; // keep small things easy to grab with a finger
   s += hits.map(({ i, b }) => { const ew = Math.max(0, mh - b[2]) / 2, eh = Math.max(0, mh - b[3]) / 2; return `<g transform="${xf(i)}"><rect class="hit" data-id="${i.id}" x="${b[0] - ew}" y="${b[1] - eh}" width="${b[2] + 2 * ew}" height="${b[3] + 2 * eh}" fill="transparent"/></g>`; }).join('');
-  s += courts.filter(c => c.net && (c.type === 'pickleball' || c.type === 'tennis')).map(c => { const p = c.type === 'tennis' ? 21 : 11, nw = Math.max(1.6, mh); return `<g transform="${xf(c)}"><rect class="hit" data-id="${c.id}" data-h="net" x="${-nw / 2}" y="${-p - .6}" width="${nw}" height="${2 * p + 1.2}" fill="transparent"/></g>`; }).join('');
+  s += courts.filter(c => c.net && (c.type === 'pickleball' || c.type === 'tennis')).map(c => { const p = netHalf(c), nw = Math.max(1.6, mh); return `<g transform="${xf(c)}"><rect class="hit" data-id="${c.id}" data-h="net" x="${-nw / 2}" y="${-p - .6}" width="${nw}" height="${2 * p + 1.2}" fill="transparent"/></g>`; }).join('');
   s += by('fence').map(f => `<g transform="${xf(f)}"><rect class="hit" data-id="${f.id}" x="0" y="${-mh / 2}" width="${fenceLen(f)}" height="${mh}" fill="transparent"/>${f.gates.map((g, k) => `<rect class="hit" data-id="${f.id}" data-h="gate" data-g="${k}" x="${g.t}" y="${-mh / 1.6}" width="${g.w}" height="${mh * 1.25}" fill="transparent"/>`).join('')}</g>`).join('');
   const it = items.find(i => i.id === sel);
   if (it) {
     const hs = 10 / PPF;
     if (selNet) {
-      const p = it.type === 'tennis' ? 21 : 11;
+      const p = netHalf(it);
       s += `<g transform="${xf(it)}" class="cd-sel"><rect x="-.8" y="${-p - .6}" width="1.6" height="${2 * p + 1.2}"/></g>`;
     } else if (it.type === 'fence') {
       s += `<g transform="${xf(it)}" class="cd-sel"><rect x="-.5" y="-.9" width="${fenceLen(it) + 1}" height="1.8"/></g>`;
@@ -368,6 +384,14 @@ function panel() {
   if (selNet) { box.innerHTML = `<div class="cd-insp-head"><b>Net</b><span><button type="button" class="cd-mini warn" data-act="del">Delete</button></span></div><p class="cd-hint">Pick the kind of net in "5. Nets". Deleting takes the net off this court; "+ Net" puts it back.</p>`; return; }
   let h = `<div class="cd-insp-head"><b>${NAMES[it.type]}</b><span><button type="button" class="cd-mini" data-act="dup" title="Duplicate">Duplicate</button><button type="button" class="cd-mini warn" data-act="del" title="Delete">Delete</button></span></div>`;
   if (it.type === 'pickleball') {
+    const d = pbDims(it), sz = pbSize(it), big = Math.max(S.slab.l, S.slab.w), small = Math.min(S.slab.l, S.slab.w);
+    h += row('Court size', seg('pbsize', sz, [...Object.entries(PB_SIZES).map(([k, v]) => [k, v[0]]), ['fit', 'Fit my slab']])
+      + `<details class="cd-more cd-pbsize"${sz === 'custom' ? ' open' : ''}><summary>Custom size${sz === 'custom' ? `: ${ftin(d.W)} x ${ftin(d.L)}` : ''}</summary>`
+      + `<label class="cd-num">Baseline to baseline <input type="number" min="16" max="44" step=".5" data-key="pl" value="${d.L}"> ft</label>`
+      + `<label class="cd-num">Sideline to sideline <input type="number" min="8" max="20" step=".5" data-key="pw" value="${d.W}"> ft</label>`
+      + `<label class="cd-num">Kitchen depth (each side) <input type="number" min="3" max="7" step=".5" data-key="nvz" value="${d.K}"> ft</label>`
+      + seg('singles', d.singles, [[false, 'Center line'], [true, 'No center line (singles)']]) + `</details>`
+      + (big < 60 || small < 30 ? `<small class="cd-note">${sz === 'std' ? 'Your slab is smaller than a full 30 x 60 pickleball slab. "Fit my slab" shrinks the lines to fit, or set your own size under Custom size.' : 'Modified court: smaller than the 20 x 44 standard.'}</small>` : sz !== 'std' ? `<small class="cd-note">Modified court: smaller than the 20 x 44 standard.</small>` : ''));
     h += row('Paint', seg('fill', it.fill, [[true, 'Paint court colors'], [false, 'Lines only']]));
     if (it.fill) h += row('Court color', swatches('color', it.color)) + row('Kitchen color', `<div class="cd-seg" data-key="kitchen"><button type="button" data-v="border" aria-pressed="${it.kitchen === 'border'}">Same as border</button><button type="button" data-v="court" aria-pressed="${it.kitchen === 'court'}">Same as court</button></div><details class="cd-more"${['border', 'court'].includes(it.kitchen) ? '' : ' open'}><summary>Pick a 3rd color (adds cost)</summary>${swatches('kitchen', ['border', 'court'].includes(it.kitchen) ? '' : it.kitchen)}</details>`);
     h += row('Line color', swatches('line', it.line, LINE_COLORS)) + row('Net', seg('net', it.net, [[true, 'Show net'], [false, 'No net']]));
@@ -418,7 +442,9 @@ function list() {
 function commit() { hist.push(snap); if (hist.length > 60) hist.shift(); fut.length = 0; snap = JSON.stringify(S); }
 let snap = '';
 function setProp(it, key, v) {
-  if (['fill', 'net', 'erase'].includes(key)) v = v === true || v === 'true';
+  if (['fill', 'net', 'erase', 'singles'].includes(key)) v = v === true || v === 'true';
+  if (key === 'pbsize') { if (v === 'fit') pbFit(it); else if (PB_SIZES[v]) Object.assign(it, PB_SIZES[v][1]); return; }
+  if (key === 'pl' || key === 'pw' || key === 'nvz') { const lim = { pl: [16, 44], pw: [8, 20], nvz: [3, 7] }[key], n = +v; if (!isFinite(n) || n <= 0) return; it[key] = clamp(r2(n), ...lim); if (key === 'pl' && (it.nvz || 7) > it.pl / 2 - 1) it.nvz = Math.max(3, Math.floor(it.pl / 2 - 1)); return; }
   if (['heads', 'bb', 'h', 'len', 'w', 'rot'].includes(key)) v = +v;
   if (key === 'flen') {
     const L = fenceLen(it) || 1, n = clamp(+v || 1, 2, 300);
@@ -478,7 +504,7 @@ $('#cd-insp').addEventListener('click', e => {
 $('#cd-insp').addEventListener('input', e => {
   const it = S.items.find(i => i.id === sel); const k = e.target.dataset.key; if (!it || !k) return;
   setProp(it, k, e.target.value);
-  if (e.target.type === 'range') { renderLight(); } else render();
+  if (e.target.type === 'range' || ['pl', 'pw', 'nvz'].includes(k)) { renderLight(); } else render();
 });
 $('#cd-insp').addEventListener('change', e => { if (e.target.dataset.key) { render(); commit(); } });
 function renderLight() { // re-render but keep the panel (so a slider stays grabbed)
@@ -513,6 +539,9 @@ function syncSlab() {
 }
 $('#cd-slabform').addEventListener('change', () => {
   S.slab.l = clamp(Math.round(+$('#cd-L').value || 60), 10, 200); S.slab.w = clamp(Math.round(+$('#cd-W').value || 30), 10, 200);
+  const shrunk = S.items.filter(i => i.type === 'pickleball' && !pbFits(i));
+  shrunk.forEach(pbFit);
+  if (shrunk.length) toast(`Full pickleball lines don't fit a ${S.slab.l} x ${S.slab.w} slab, so we shrank them to ${ftin(shrunk[0].pw)} x ${ftin(shrunk[0].pl)}. Tap the court to change the size.`);
   syncSlab(); render(); commit();
 });
 /* court colors: border, play area, kitchen (applies to every painted court) */
@@ -568,7 +597,7 @@ $('.cd-panel').addEventListener('click', e => {
   const b = e.target.closest('[data-add]'); if (!b) return;
   const { l, w } = S.slab; let it;
   switch (b.dataset.add) {
-    case 'pickleball': it = add('pickleball', { x: l / 2, y: w / 2, rot: l >= w ? 0 : 90 }); break;
+    case 'pickleball': it = add('pickleball', { x: l / 2, y: w / 2, rot: l >= w ? 0 : 90 }); if (!pbFits(it)) { pbFit(it); toast(`Full pickleball lines don't fit this slab, so we shrank them to ${ftin(it.pw)} x ${ftin(it.pl)}. Tap the court to change the size.`); } break;
     case 'tennis': it = add('tennis', { x: l / 2, y: w / 2, rot: l >= w ? 0 : 90 }); break;
     case 'basket': it = addBasket(l >= w ? { x: 0, y: w / 2, rot: 0 } : { x: w / 2, y: 0, rot: 90 }); break;
     case 'hoop': it = add('hoop', { x: 0, y: w / 2 }); break;
@@ -752,7 +781,7 @@ function summary() {
   const n = {};
   for (const i of it) {
     n[i.type] = (n[i.type] || 0) + 1; const k = `${NAMES[i.type]} ${n[i.type]}`;
-    if (i.type === 'pickleball' || i.type === 'tennis') out.push(`${k}: ${i.fill ? `court ${colorName(i.color)}${i.type === 'pickleball' ? `, kitchen ${i.kitchen === 'border' ? 'same as border' : i.kitchen === 'court' ? 'same as court' : colorName(i.kitchen)}` : ''}` : 'lines only'}, lines ${colorName(i.line)}${i.net ? ', net' : ''}`);
+    if (i.type === 'pickleball' || i.type === 'tennis') out.push(`${k}: ${i.type === 'pickleball' && !isStdPB(i) ? (d => `MODIFIED ${ftin(d.W)} x ${ftin(d.L)} lines, ${ftin(d.K)} kitchen${d.singles ? ', no center line (singles)' : ''}, `)(pbDims(i)) : ''}${i.fill ? `court ${colorName(i.color)}${i.type === 'pickleball' ? `, kitchen ${i.kitchen === 'border' ? 'same as border' : i.kitchen === 'court' ? 'same as court' : colorName(i.kitchen)}` : ''}` : 'lines only'}, lines ${colorName(i.line)}${i.net ? ', net' : ''}`);
     if (i.type === 'basket') out.push(`${k}: ${i.ext === 'full' ? `full court (${i.len} ft)` : 'half court'}, ${i.pkg} package, high school lines, lines ${colorName(i.line)}${i.key && i.pkg !== 'basic' ? `, key painted ${colorName(i.key)}` : ''}${i.three ? `, inside 3-point line painted ${colorName(i.three)}` : ''}`);
     if (['foursquare', 'hopscotch', 'shuffle'].includes(i.type)) out.push(`${k}: lines ${colorName(i.line)}`);
     if (i.type === 'hoop') out.push(`${k}: ${i.bb}" backboard`);
@@ -849,7 +878,7 @@ async function flatTexture(ppf = 24, noLines = false, noLogo = false, only = '')
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-window.CD = { get S() { return S; }, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), select: id => { sel = id; selNet = false; render(); }, toast: m => toast(m) };
+window.CD = { get S() { return S; }, netHalf, pbDims, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), select: id => { sel = id; selNet = false; render(); }, toast: m => toast(m) };
 let view3d = false;
 $('#cd-3d').onclick = async () => {
   view3d = !view3d; const b = $('#cd-3d');
