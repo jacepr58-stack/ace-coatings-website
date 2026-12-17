@@ -63,7 +63,7 @@ function breakdown() {
   for (const t of ['foursquare', 'hopscotch', 'shuffle']) if (n(t)) line(`${CD.NAMES[t]} lines`, times(P.games, n(t)), `${n(t)} x ${rng(P.games)}`, '#' + first(t));
   for (const sh of it.filter(i => i.type === 'shade')) { // no shade prices yet (Jace, 2026-12-17): priced after an in-person walkthrough
     const d = CD.SHADES[sh.kind], pr = (P.shade || {})[sh.kind] || null;
-    line(`Shade: ${d.name}${d.court ? ' over the court' : ''}`, pr, `${Math.round(sh.sl)} x ${Math.round(sh.sw)} ft, ${CD.SHADE_H} ft high, ${CD.fabricName(sh.color)} fabric`, '#' + sh.id);
+    line(`Shade: ${d.name}${d.court ? ' over the court' : ''}`, pr, `${Math.round(sh.sl)} x ${Math.round(sh.sw)} ft, ${CD.shadeH(sh)} ft high, ${CD.fabricName(sh.color)} fabric`, '#' + sh.id);
     if (!pr) out[out.length - 1].tbd = 'After walkthrough';
   }
   return out;

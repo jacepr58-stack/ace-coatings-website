@@ -34,7 +34,9 @@ const SPREAD = { 1: [0], 2: [-30, 30], 3: [-50, 0, 50] };
 let M = 12; // margin around slab shown in the view (ft); grows when a seating shade sits farther out
 
 /* ---------- shade structures (Sun Vault Shades styles) ---------- */
-const SHADE_H = 20; // every shade's lowest edge sits 20 ft up, above the 16 ft light poles (Jace, 2026-12-17)
+const SHADE_H = 20; // court covers sit 20 ft up, above the 16 ft light poles (Jace, 2026-12-17)
+const SEAT_HS = [8, 10, 12, 14, 16, 18, 20], SEAT_H = 12; // seating shades: customer picks the height (Jace, 2026-12-17)
+const shadeH = it => SHADES[it.kind].court ? SHADE_H : (it.h || SEAT_H);
 // Commercial NinetyFive 340 fabric colors (Gale Pacific), from Sun Vault's color card. Screen colors are close, not exact.
 const FABRIC = [['White', '#ECEBE6'], ['Natural', '#E4D6AE'], ['Desert Sand', '#B98B60'], ['Driftwood', '#8D7C6B'], ['Yellow', '#F2B229'],
   ['Orange', '#E2531E'], ['Cherry Red', '#D12A2F'], ['Deep Ochre', '#7B2F24'], ['Bluebird', '#2AA8C6'], ['Aquamarine', '#4FC0AA'],
@@ -104,7 +106,7 @@ function add(type, o = {}, s = S) {
     foursquare: { line: '#FFFFFF', rot: 0 },
     hopscotch: { line: '#FFFFFF', rot: 0 },
     shuffle: { line: '#FFFFFF', rot: 0 },
-    shade: { kind: 'xhip', color: '#27314F', rot: 0, sl: 16, sw: 12 },
+    shade: { kind: 'xhip', color: '#27314F', rot: 0, sl: 16, sw: 12, h: SEAT_H },
   }[type];
   const it = Object.assign({ id: nid(), type, x: s.slab.l / 2, y: s.slab.w / 2 }, JSON.parse(JSON.stringify(base)), o);
   s.items.push(it);
@@ -338,7 +340,7 @@ function shadeSVG(it) {
   s += '</g>';
   if (!d.court && sel !== it.id) return s; // seating shades only show their label when selected
   const [, hy] = shadeExt(it), fs = 11 / PPF;
-  s += `<text x="${it.x}" y="${it.y - hy + fs * 1.3}" font-size="${fs}" text-anchor="middle" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="${fs * .2}" paint-order="stroke" font-family="system-ui,sans-serif" font-weight="700">${d.name} shade · ${SHADE_H} ft</text>`;
+  s += `<text x="${it.x}" y="${it.y - hy + fs * 1.3}" font-size="${fs}" text-anchor="middle" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="${fs * .2}" paint-order="stroke" font-family="system-ui,sans-serif" font-weight="700">${d.name} shade · ${shadeH(it)} ft</text>`;
   return s;
 }
 function logoSVG(it) {
@@ -502,7 +504,8 @@ function panel() {
   } else if (it.type === 'shade') {
     const d = SHADES[it.kind], grp = d.court ? COURT_SHADES : SEAT_SHADES;
     h += row('Style', seg('kind', it.kind, grp.map(k => [k, SHADES[k].name])) + `<small class="cd-note">${d.note}</small>`);
-    h += row('Height', `<p class="cd-hint"><b>${SHADE_H} ft</b> to the lowest edge of the fabric, so it sits above the light poles.</p>`);
+    h += d.court ? row('Height', `<p class="cd-hint"><b>${SHADE_H} ft</b> to the lowest edge of the fabric, so it sits above the light poles.</p>`)
+      : row('Height', seg('h', shadeH(it), SEAT_HS.map(v => [v, v + ' ft'])) + `<small class="cd-note">Measured to the lowest edge of the fabric.</small>`);
     if (d.court) h += row('Size', `<p class="cd-hint">${ftin(it.sl)} x ${ftin(it.sw)}. Covers your whole slab and follows its size.</p>`);
     else h += row('Size', `<label class="cd-num">Length <input type="number" min="8" max="40" step="1" data-key="sl" value="${it.sl}"> ft</label><label class="cd-num">Depth <input type="number" min="8" max="40" step="1" data-key="sw" value="${it.sw}"> ft</label>`) + `<div class="cd-btns"><button type="button" class="cd-mini" data-act="rot">Turn 90°</button></div>`;
     h += row(`Fabric color: ${fabricName(it.color)}`, `<div class="cd-sw" data-key="color">${FABRIC.map(([n, c]) => `<button type="button" data-v="${c}" aria-pressed="${it.color.toLowerCase() === c.toLowerCase()}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join('')}</div><small class="cd-note">Commercial 95 340 shade fabric. We bring real samples.</small>`);
@@ -895,7 +898,7 @@ function summary() {
     if (['foursquare', 'hopscotch', 'shuffle'].includes(i.type)) out.push(`${k}: lines ${colorName(i.line)}`);
     if (i.type === 'hoop') out.push(`${k}: ${i.bb}" backboard`);
     if (i.type === 'light') out.push(`${k}: 16 ft pole, ${i.heads} x ${LIGHT[i.power].label}`);
-    if (i.type === 'shade') out.push(`Shade: ${SHADES[i.kind].name}${isCourtShade(i) ? ' over the whole court' : ' for seating'}, ${ftin(i.sl)} x ${ftin(i.sw)}, ${SHADE_H} ft high, ${fabricName(i.color)} fabric (Commercial 95 340)`);
+    if (i.type === 'shade') out.push(`Shade: ${SHADES[i.kind].name}${isCourtShade(i) ? ' over the whole court' : ' for seating'}, ${ftin(i.sl)} x ${ftin(i.sw)}, ${shadeH(i)} ft high, ${fabricName(i.color)} fabric (Commercial 95 340)`);
   }
   const fences = it.filter(i => i.type === 'fence');
   if (fences.length) {
@@ -989,7 +992,7 @@ async function flatTexture(ppf = 24, noLines = false, noLogo = false, only = '')
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-window.CD = { get S() { return S; }, SHADES, SHADE_H, SHADE_PRICE_NOTE, shadePosts, isCourtShade, fabricName, netHalf, pbDims, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), select: id => { sel = id; selNet = false; render(); }, toast: m => toast(m) };
+window.CD = { get S() { return S; }, SHADES, SHADE_H, shadeH, SHADE_PRICE_NOTE, shadePosts, isCourtShade, fabricName, netHalf, pbDims, flatTexture, hoopFacing, lightAim, fenceLen, pools, SPREAD, LIGHT, BB, FENCE_COLORS, NAMES, paintColors, render: () => render(), commit: () => commit(), select: id => { sel = id; selNet = false; render(); }, toast: m => toast(m) };
 let view3d = false;
 $('#cd-3d').onclick = async () => {
   view3d = !view3d; const b = $('#cd-3d');

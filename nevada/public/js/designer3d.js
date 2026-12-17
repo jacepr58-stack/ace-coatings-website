@@ -158,7 +158,7 @@ async function build() {
 
 // Shade structure: fabric roof at SHADE_H (lowest edge) on round steel posts. Local x = length, z = depth, back edge at -z.
 function shadeMesh(it, P, night) {
-  const d = CD.SHADES[it.kind], H = CD.SHADE_H, a = it.sl / 2, b = it.sw / 2;
+  const d = CD.SHADES[it.kind], H = CD.shadeH(it), a = it.sl / 2, b = it.sw / 2;
   const g = new THREE.Group(); g.position.copy(P(it.x, it.y, .34)); g.rotation.y = -deg(it.rot || 0);
   const steel = mat(0x8d949c, { metalness: .6, roughness: .4 });
   const fab = new THREE.MeshStandardMaterial({ color: new THREE.Color(it.color), roughness: .95, side: THREE.DoubleSide, transparent: true, opacity: night ? .8 : .93 });
