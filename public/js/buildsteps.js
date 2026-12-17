@@ -37,6 +37,7 @@ function steps(p) {
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.'],
     ...logo(),
     ...equip(),
+    ...shade(),
   ];
   if (p.kind === 'resurface') return [
     ['today', 'Your court today', 'Faded color, worn lines and a few cracks. The slab underneath is still good, so we recoat instead of rebuild.'],
@@ -48,6 +49,7 @@ function steps(p) {
     ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.'],
     ...logo(),
     ...equip(),
+    ...shade(),
   ];
   return [
     ['grass', 'Your yard', `This is the spot for your ${CD.S.slab.l} x ${CD.S.slab.w} ft court. We stake out the corners and check the grade first.`],
@@ -67,9 +69,10 @@ function steps(p) {
     ['resurfacer', 'Acrylic resurfacer', 'A sand-filled acrylic layer fills the pores and gives the color coats an even base.'],
     ...(p.surface === 'cushion' ? [['cushion', 'Cushion layers', 'Rubber-filled acrylic layers give the court some give, so it is easier on knees and backs.']] : []),
     ['color', 'Color coats', 'Your colors go down in textured acrylic coats for grip and long life.'],
-    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.' + (equip().length ? '' : ' Then it is game time.')],
+    ['lines', 'Lines', 'Every line is taped and hand painted, so the edges stay crisp.' + (equip().length || shade().length ? '' : ' Then it is game time.')],
     ...logo(),
     ...equip(),
+    ...shade(),
   ];
 }
 function logo() { // a logo goes on after the lines
@@ -81,7 +84,13 @@ function equip() { // last step: whatever equipment they added in the designer
   const names = [n('hoop') && 'hoops', nets && 'nets', n('light') && 'lights', n('fence') && 'fencing'].filter(Boolean);
   if (!names.length) return [];
   const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
-  return [['equip', 'Equipment', `Last, we install your ${list}. Then it is game time.`]];
+  return [['equip', 'Equipment', shade().length ? `Next, we install your ${list}.` : `Last, we install your ${list}. Then it is game time.`]];
+}
+function shade() { // after the equipment: any shade structures they added (Jace, 2026-12-17)
+  const sh = CD.S.items.filter(i => i.type === 'shade'); if (!sh.length) return [];
+  const court = sh.find(i => CD.SHADES[i.kind].court), seats = sh.filter(i => !CD.SHADES[i.kind].court);
+  const what = [court && `the ${CD.SHADES[court.kind].name} over your court, ${CD.SHADE_H} ft up and above the lights`, seats.length && `${seats.length > 1 ? 'the' : 'your'} ${seats.length > 1 ? seats.length + ' seating shades' : CD.SHADES[seats[0].kind].name + ' over your seating'}`].filter(Boolean).join(', plus ');
+  return [['shade', sh.length > 1 ? 'Shade structures' : 'Shade structure', `Last, the shade goes up: ${what}. Steel posts are set in concrete footings, then the fabric is stretched tight. Then it is game time.`]];
 }
 
 /* ---------- drawing ---------- */

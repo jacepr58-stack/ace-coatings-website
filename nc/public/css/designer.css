@@ -193,3 +193,12 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 #cd-svg .cd-rot{cursor:grab}
 #cd-svg .cd-rotstem{stroke:var(--blue);stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
 #cd-svg .cd-rotico{fill:none;stroke:var(--blue);stroke-width:1.5px;vector-effect:non-scaling-stroke;pointer-events:none}
+
+/* shade structures */
+#cdc-shade .cd-lbl{display:block;margin:4px 0 6px}
+#cdc-shade .cd-add+.cd-lbl{margin-top:12px}
+.cd-shadeadd button{display:flex;align-items:center;gap:8px}
+.cd-shadeadd svg{width:34px;height:22px;flex:none;color:var(--blue)}
+#cdc-shade .cd-hint{margin-top:10px}
+.cd-shadeprice{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--ice,#eef5ff);color:var(--navy)}
+.cd-insp .cd-num{margin-right:10px}

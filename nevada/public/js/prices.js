@@ -32,5 +32,8 @@ window.ACE_PRICES = {
   basketball: { basic: [400, 400], middle: [800, 800], top: [1000, 1000] }, // per half court
   logo: [700, 700],          // starting price; bigger logos cost more
   games: [600, 600],         // each: four square, hopscotch, shuffleboard
+  // Shade structures (Sun Vault Shades). No prices yet (Jace, 2026-12-17): the designer says shade is priced
+  // after an in-person walkthrough. To show a range later, set e.g. xhip: [40000, 50000].
+  shade: { xhip: null, ultra: null, canthip: null, thip: null, umbrella: null, tpanel: null, cantsail: null },
   round: 100,                // round totals to the nearest $100
 };

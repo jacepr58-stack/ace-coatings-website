@@ -2,6 +2,7 @@
 // World units are feet; 2D (x, y) on the slab maps to 3D (x - L/2, height, y - W/2).
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
+import { shadeMesh as shadeMeshOf } from './shade3d.js';
 
 const CD = window.CD;
 let renderer, scene, camera, controls, box, world, ro, raf = 0, building = 0, lastView = 'orbit';
@@ -128,6 +129,7 @@ async function build() {
       for (const p of posts) { if (gates.some(q => p > q.t + .01 && p < q.t + q.w - .01)) continue; const po = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, H + .2, 10), fm); po.position.set(p, (H + .2) / 2, 0); g.add(po); }
       world.add(g);
     }
+    if (it.type === 'shade') world.add(shadeMeshOf(THREE, CD, it, P(it.x, it.y, .34), night));
     if ((it.type === 'pickleball' || it.type === 'tennis') && it.net) {
       const half = CD.netHalf(it), h = it.type === 'tennis' ? 3.3 : 3;
       const g = new THREE.Group(); g.position.copy(P(it.x, it.y, .34)); g.rotation.y = -deg(it.rot || 0);
@@ -158,9 +160,10 @@ async function build() {
 function view(v) {
   const S = CD.S, L = S.slab.l, W = S.slab.w, D = Math.max(L, W);
   lastView = v;
-  controls.target.set(0, 2, 0);
+  const tall = S.items.some(i => i.type === 'shade'); // look a bit higher so a 20 ft shade stays in the picture
+  controls.target.set(0, tall ? 9 : 2, 0);
   if (v === 'top') camera.position.set(0, D * 1.35, .01);
-  else if (v === 'side') camera.position.set(0, 7, W / 2 + D * .9);
+  else if (v === 'side') camera.position.set(0, tall ? 12 : 7, W / 2 + D * .9 + (tall ? 15 : 0));
   else if (v === 'court') {
     const hoop = S.items.find(i => i.type === 'hoop');
     if (hoop) {

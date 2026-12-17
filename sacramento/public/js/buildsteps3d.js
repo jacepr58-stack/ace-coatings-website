@@ -3,6 +3,7 @@
 // World units are feet. x runs along the court length, z along its width, y is up. Layers are drawn thicker than real life.
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
+import { shadeMesh } from './shade3d.js';
 
 const CD = window.CD;
 let renderer, scene, camera, controls, box, world, raf = 0, visible = true, sig = '', groups = {}, anims = [], roller = null, actors = [], cur = -1, keys = [];
@@ -265,7 +266,8 @@ function build(st) {
   const sun = scene.userData.sun, sc = sun.shadow.camera, ext = mx * 1.2;
   sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.near = 1; sc.far = 600; sc.updateProjectionMatrix();
   scene.fog = new THREE.Fog(0xcfe2f3, mx * 1.6, mx * 4.2);
-  camera.position.set(L * .2 + mx * .15, mx * .6, W * .5 + mx * .82);
+  const far = CD.S.items.some(i => i.type === 'shade') ? 1.18 : 1; // back up a little so a 20 ft shade roof fits in the picture
+  camera.position.set((L * .2 + mx * .15) * far, mx * .6 * far, (W * .5 + mx * .82) * far);
   controls.target.set(0, -D * .4, 0); controls.minDistance = mx * .35; controls.maxDistance = mx * 2; controls.update();
 }
 function texOf(canvas) { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -280,7 +282,7 @@ function drop(g) {
   anims.push({ t0: performance.now(), dur: 900, step: e => { g.position.y = y0 + lift * (1 - e); } });
 }
 function show(st) {
-  const eq = CD.S.items.filter(i => ['hoop', 'light', 'fence', 'pickleball', 'tennis'].includes(i.type)).map(i => [i.type, i.x, i.y, i.x2, i.y2, i.rot, i.net, i.heads, i.h, i.bb, (i.gates || []).length]);
+  const eq = CD.S.items.filter(i => ['hoop', 'light', 'fence', 'pickleball', 'tennis', 'shade'].includes(i.type)).map(i => [i.type, i.x, i.y, i.x2, i.y2, i.rot, i.net, i.heads, i.h, i.bb, (i.gates || []).length, i.kind, i.sl, i.sw, i.color]);
   const s = JSON.stringify([st.L, st.W, st.p.kind, st.p.base, st.p.thick, st.p.surface, st.texKey, eq]);
   if (s !== sig) { sig = s; build(st); cur = -1; }
   const at = Object.fromEntries(st.keys.map((k, i) => [k, i])), prev = cur; cur = st.cur; keys = st.keys;
@@ -343,6 +345,9 @@ function equipment(add, mesh, L, W, top) {
     }
   }
   if (g.children.length) add(g, 'equip');
+  const sg = new THREE.Group(); // shade structures get their own step after the equipment
+  for (const it of S.items) if (it.type === 'shade') { const m = shadeMesh(THREE, CD, it, new THREE.Vector3(X(it.x), top, Z(it.y))); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); sg.add(m); }
+  if (sg.children.length) add(sg, 'shade');
 }
 /* ---------- moving parts: machines and hand tools that play on their own step ---------- */
 const SLAB = { dry: 0xc4c1b9, wet: 0xa9a59d, etched: 0xdcd9d2 };
