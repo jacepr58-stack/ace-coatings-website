@@ -1,20 +1,22 @@
 <link rel="stylesheet" href="/css/designer.css">
-<section class="phead cd-head"><div class="wrap"><span class="eyebrow">Court designer</span><h1>Design your court</h1><p class="lede">Set your slab size, drop in courts, hoops, lights and fence, and paint it your way. Email it to yourself and we'll quote it.</p></div></section>
+<section class="phead cd-head"><div class="wrap"><span class="eyebrow">Court designer</span><h1>Design your court</h1><p class="lede">Pick new court or resurface, set your size, drop in courts, hoops, lights, fence and shade, and paint it your way. You'll see a price range as you go, and you can watch how we build it, step by step.</p></div></section>
 <section class="cd"><div class="wrap cd-grid">
   <div class="cd-stagewrap">
     <div class="cd-stage" id="cd-stage">
       <svg id="cd-svg" role="img" aria-label="Your court design. Drag items to move them."></svg>
-      <div class="cd-ontool" id="cd-ontool" hidden><span class="cd-ontool-name"></span><span id="cd-onopts" class="cd-onopts"></span><button type="button" data-c="xy">Center</button><button type="button" data-c="x" title="Center left to right">Center ↔</button><button type="button" data-c="y" title="Center top to bottom">Center ↕</button><button type="button" data-act="del" class="del">Delete</button></div>
+      <div class="cd-ontool" id="cd-ontool" hidden><span class="cd-ontool-name"></span><span id="cd-onopts" class="cd-onopts"></span><button type="button" data-c="xy">Center</button><button type="button" data-c="x" title="Center left to right">Center ↔</button><button type="button" data-c="y" title="Center top to bottom">Center ↕</button><button type="button" data-act="rot" class="rot" hidden>Turn 90°</button><button type="button" data-act="del" class="del">Delete</button></div>
       <div class="cd-3dbox" id="cd-3dbox" aria-label="3D view of your court. Drag to look around."></div>
       <div class="cd-views" id="cd-views" hidden><button type="button" class="cd-tool" data-view="orbit">Corner</button><button type="button" class="cd-tool" data-view="side">Side</button><button type="button" class="cd-tool" data-view="court">On the court</button><button type="button" class="cd-tool" data-view="top">Overhead</button></div>
       <div class="cd-bar">
         <button type="button" class="cd-tool" id="cd-night" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg><span>Lights on</span></button>
         <span class="cd-lit" id="cd-lit" aria-live="polite"></span>
+        <button type="button" class="cd-tool" id="cd-shadevis" aria-pressed="true" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 10 8 5h8l6 5z"/><path d="M4 10v10M20 10v10"/></svg><span>Hide shade</span></button>
         <span class="cd-sp"></span>
         <button type="button" class="cd-tool" id="cd-3d" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>3D view</span></button>
         <button type="button" class="cd-tool" id="cd-undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
       </div>
     </div>
+    <div class="cd-est" id="cd-est" aria-live="polite"></div>
     <div class="cd-actions">
       <button type="button" class="btn btn-blue" id="cd-export">Email me my design</button>
       <button type="button" class="btn btn-line" id="cd-png">Download image</button>
@@ -40,15 +42,16 @@
   </div>
   <aside class="cd-panel">
     <p class="cd-colors" id="cd-colors" aria-live="polite"></p>
-    <details class="cd-card" open><summary>1. Your slab</summary>
+    <details class="cd-card" id="cdc-proj" open><summary>1. Your project</summary><div id="cd-proj"></div></details>
+    <details class="cd-card" id="cdc-size" open><summary>2. Court size</summary>
       <form id="cd-slabform" class="cd-slab" onsubmit="return false">
         <label>Length<span class="cd-num"><input id="cd-L" type="number" min="10" max="200" step="1" inputmode="numeric"> ft</span></label>
         <label>Width<span class="cd-num"><input id="cd-W" type="number" min="10" max="200" step="1" inputmode="numeric"> ft</span></label>
       </form>
       <div class="cd-row"><span class="cd-lbl">Or start from a layout</span><div class="cd-presets" id="cd-presets"></div></div>
     </details>
-    <details class="cd-card" open><summary>2. Court colors</summary><div id="cd-colorsbox"></div></details>
-    <details class="cd-card" open><summary>3. Add to your court</summary>
+    <details class="cd-card" id="cdc-colors" open><summary>3. Court colors</summary><div id="cd-colorsbox"></div></details>
+    <details class="cd-card" open><summary>4. Add to your court</summary>
       <div class="cd-add" id="cd-add">
         <button type="button" data-add="pickleball">+ Pickleball lines</button>
         <button type="button" data-add="basket">+ Basketball lines</button>
@@ -57,16 +60,34 @@
         <button type="button" data-add="light">+ Light pole</button>
         <button type="button" data-add="fence">+ Fence section</button>
         <button type="button" data-add="fenceall">+ Fence all around</button>
+        <button type="button" data-add="net">+ Net</button>
         <button type="button" data-add="logo">+ Upload logo</button>
       </div>
       <input type="file" id="cd-logofile" accept="image/*" hidden>
     </details>
-    <details class="cd-card" open><summary>4. Additional add-ons</summary>
+    <details class="cd-card" id="cdc-nets" open><summary>5. Nets</summary><div id="cd-nets"></div></details>
+    <details class="cd-card" id="cdc-games" open><summary>6. Additional add-ons</summary>
       <div class="cd-add" id="cd-add2">
         <button type="button" data-add="foursquare">+ Four square</button>
         <button type="button" data-add="hopscotch">+ Hopscotch</button>
         <button type="button" data-add="shuffle">+ Shuffleboard</button>
       </div>
+    </details>
+    <details class="cd-card" id="cdc-shade" open><summary>7. Shade</summary>
+      <p class="cd-lbl">Cover the whole court</p>
+      <div class="cd-add cd-shadeadd">
+        <button type="button" data-add="shade:xhip"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M3 12 17 5h14l14 7z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 12v15M24 12v15M43 12v15" stroke="currentColor" stroke-width="1.8"/></svg>+ Extended Hip</button>
+        <button type="button" data-add="shade:ultra"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M2 11 14 4h20l12 7z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 11v16M44 11v16" stroke="currentColor" stroke-width="1.8"/></svg>+ Ultra Span Extended Hip</button>
+      </div>
+      <p class="cd-lbl">Shade for seating areas</p>
+      <div class="cd-add cd-shadeadd">
+        <button type="button" data-add="shade:canthip"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 10 22 4l20 6z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 10v17M10 10h28" stroke="currentColor" stroke-width="1.8"/></svg>+ Cantilever Hip</button>
+        <button type="button" data-add="shade:thip"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M5 10 18 4h12l13 6z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 10v17M33 10v17" stroke="currentColor" stroke-width="1.8"/></svg>+ T-Post Hip</button>
+        <button type="button" data-add="shade:umbrella"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M8 12 24 3l16 9z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 12v15" stroke="currentColor" stroke-width="1.8"/></svg>+ Pyramid Umbrella</button>
+        <button type="button" data-add="shade:tpanel"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M6 12 42 6" stroke="currentColor" stroke-width="3.5" opacity=".6"/><path d="M15 11v16M33 8v19" stroke="currentColor" stroke-width="1.8"/></svg>+ Inclined T-Post Panel</button>
+        <button type="button" data-add="shade:cantsail"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M8 5 42 12" stroke="currentColor" stroke-width="3.5" opacity=".6"/><path d="M8 5v22" stroke="currentColor" stroke-width="1.8"/></svg>+ Inclined Cantilever Sail</button>
+      </div>
+      <p class="cd-hint">Every shade sits 20 ft up, above the light poles. Pick the fabric color after you add it. <b>Shade pricing is added after we walk through your project with you in person.</b></p>
     </details>
     <div class="cd-card cd-inspcard"><div id="cd-insp"></div></div>
     <details class="cd-card"><summary>On your court</summary><ul class="cd-list" id="cd-list"></ul><button type="button" class="cd-mini warn" id="cd-reset">Start over</button></details>
@@ -75,4 +96,19 @@
 </div>
 <div class="cd-toast" id="cd-toast" role="status" hidden></div>
 </section>
+<section class="cdb" id="cd-build" aria-labelledby="cdb-h"><div class="wrap">
+  <span class="eyebrow">Step by step</span><h2 id="cdb-h">How we build your court</h2>
+  <div class="cdb-grid">
+    <div class="cdb-stage"><div id="cdb-tag" class="cdb-tag" aria-hidden="true"><small></small><b></b></div><div id="cdb-3d" class="cdb-3d" aria-label="3D view of your court being built. Drag to look around."></div><svg id="cdb-svg" role="img" aria-label="Cutaway of your court, one building step at a time"></svg></div>
+    <div class="cdb-side">
+      <div class="cdb-step" aria-live="polite"><small id="cdb-n"></small><h3 id="cdb-t"></h3><p id="cdb-p"></p></div>
+      <div class="cdb-ctrl"><button type="button" class="btn btn-line" id="cdb-prev">Back</button><button type="button" class="btn btn-blue" id="cdb-play">▶ Play</button><button type="button" class="btn btn-line" id="cdb-next">Next</button></div>
+      <ol class="cdb-dots" id="cdb-dots"></ol>
+    </div>
+  </div>
+  <p class="cd-fine">Drag the picture to look around. Layers are drawn thicker than real life so you can see each one.</p>
+</div></section>
 <script src="/js/designer.js" defer></script>
+<script src="/js/prices.js" defer></script>
+<script src="/js/estimate.js" defer></script>
+<script src="/js/buildsteps.js" defer></script>

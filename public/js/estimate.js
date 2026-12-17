@@ -61,6 +61,11 @@ function breakdown() {
   }
   if (n('logo')) line(`Custom logo${n('logo') > 1 ? 's' : ''}`, times(P.logo, n('logo')), 'Starting price, depends on size', '#' + first('logo'));
   for (const t of ['foursquare', 'hopscotch', 'shuffle']) if (n(t)) line(`${CD.NAMES[t]} lines`, times(P.games, n(t)), `${n(t)} x ${rng(P.games)}`, '#' + first(t));
+  for (const sh of it.filter(i => i.type === 'shade')) { // no shade prices yet (Jace, 2026-12-17): priced after an in-person walkthrough
+    const d = CD.SHADES[sh.kind], pr = (P.shade || {})[sh.kind] || null;
+    line(`Shade: ${d.name}${d.court ? ' over the court' : ''}`, pr, `${Math.round(sh.sl)} x ${Math.round(sh.sw)} ft, ${CD.SHADE_H} ft high, ${CD.fabricName(sh.color)} fabric`, '#' + sh.id);
+    if (!pr) out[out.length - 1].tbd = 'After walkthrough';
+  }
   return out;
 }
 function total(lines) {
@@ -88,10 +93,10 @@ function projPanel() {
 }
 function estBox() {
   const S = CD.S, lines = breakdown(), [lo, hi] = total(lines), onsite = lines.filter(x => !x.r);
-  $('#cd-est').innerHTML = `<div class="cd-est-top"><div><span class="cd-lbl">Your planning range</span><b class="cd-est-num">${money(lo)} – ${money(hi)}</b><small>${{ build: 'New', coat: 'Surfaced', resurface: 'Resurfaced' }[S.proj.kind]} ${S.slab.l} x ${S.slab.w} ft court, installed</small></div>
+  $('#cd-est').innerHTML = `<div class="cd-est-top"><div><span class="cd-lbl">Your planning range</span><b class="cd-est-num">${money(lo)} – ${money(hi)}</b><small>${{ build: 'New', coat: 'Surfaced', resurface: 'Resurfaced' }[S.proj.kind]} ${S.slab.l} x ${S.slab.w} ft court, installed${lines.some(x => x.tbd) ? '. Shade not included: priced after we walk through your project in person' : ''}</small></div>
     <button type="button" class="btn btn-line cd-est-tog" aria-expanded="false">See the breakdown</button></div>
-    <div class="cd-est-body" hidden><ul class="cd-est-list">${lines.map(x => `<li class="${x.have ? 'have' : ''}"><span>${x.label}${x.detail ? `<small>${x.detail}</small>` : ''}${x.hk ? `<label class="cd-have"><input type="checkbox" data-have="${x.hk}"${x.have ? ' checked' : ''}> I already have this (leave it out of my price)</label>` : ''}</span><span class="cd-est-r"><b class="${x.r ? '' : 'tbd'}">${x.have ? 'Already have' : x.r ? rng(x.r) : 'At site visit'}</b>${x.go ? `<button type="button" class="cd-chg" data-go="${x.go}">Change</button>` : ''}</span></li>`).join('')}</ul>
-    <p class="cd-fine">${onsite.length ? 'Items marked "At site visit" are not in the range yet. ' : ''}This is a planning range, not a quote. We confirm site conditions, access and soil at a free site visit, then send your exact price.</p></div>`;
+    <div class="cd-est-body" hidden><ul class="cd-est-list">${lines.map(x => `<li class="${x.have ? 'have' : ''}"><span>${x.label}${x.detail ? `<small>${x.detail}</small>` : ''}${x.hk ? `<label class="cd-have"><input type="checkbox" data-have="${x.hk}"${x.have ? ' checked' : ''}> I already have this (leave it out of my price)</label>` : ''}</span><span class="cd-est-r"><b class="${x.r ? '' : 'tbd'}">${x.have ? 'Already have' : x.r ? rng(x.r) : (x.tbd || 'At site visit')}</b>${x.go ? `<button type="button" class="cd-chg" data-go="${x.go}">Change</button>` : ''}</span></li>`).join('')}</ul>
+    <p class="cd-fine">${onsite.some(x => !x.tbd) ? 'Items marked "At site visit" are not in the range yet. ' : ''}${onsite.some(x => x.tbd) ? 'Shade structures are not in the range yet: ' + CD.SHADE_PRICE_NOTE.charAt(0).toLowerCase() + CD.SHADE_PRICE_NOTE.slice(1) + ' ' : ''}This is a planning range, not a quote. We confirm site conditions, access and soil at a free site visit, then send your exact price.</p></div>`;
 }
 function netsPanel() {
   const p = CD.S.proj, pb = CD.S.items.filter(i => i.type === 'pickleball').length;
@@ -139,7 +144,7 @@ function projectLines() {
 }
 function priceLines() {
   const lines = breakdown(), [lo, hi] = total(lines);
-  return [`Planning range: ${money(lo)} - ${money(hi)}`, ...lines.map(x => `  ${x.label}: ${x.have ? 'customer already has this (not in the range)' : x.r ? rng(x.r).replace('–', ' - ') : 'at site visit'}${x.detail ? ` (${x.detail})` : ''}`)];
+  return [`Planning range: ${money(lo)} - ${money(hi)}`, ...lines.map(x => `  ${x.label}: ${x.have ? 'customer already has this (not in the range)' : x.r ? rng(x.r).replace('–', ' - ') : x.tbd ? 'priced after an in-person walkthrough' : 'at site visit'}${x.detail ? ` (${x.detail})` : ''}`)];
 }
 window.CDE = { update, thickOf, breakdown, total, projectLines, priceLines, concreteRate, BASE };
 update();
